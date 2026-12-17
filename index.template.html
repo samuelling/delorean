@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wayback Filter</title>
+<style>
+  :root { --ink:#1b1b1f; --muted:#62626b; --line:#e2e2e8; --card:#fff; --bg:#f7f7f9; --accent:#b8007a; --chip:#eeeef2 }
+  @media (prefers-color-scheme: dark) { :root { --ink:#f0f0f3; --muted:#a8a8b3; --line:#3a3a42; --card:#232328; --bg:#18181b; --accent:#ff6ac6; --chip:#33333a } }
+  * { box-sizing:border-box }
+  body { font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; max-width:660px; margin:0 auto; padding:32px 16px 60px; color:var(--ink); background:var(--bg) }
+  h1 { font-size:34px; letter-spacing:-.02em; margin:0 0 4px; text-wrap:balance }
+  h2 { font-size:20px; margin:36px 0 4px }
+  .sub { color:var(--muted); margin:0 0 8px }
+  ol.steps { list-style:none; counter-reset:s; padding:0; margin:14px 0 0 }
+  ol.steps > li { counter-increment:s; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px 14px 58px; margin:10px 0; position:relative }
+  ol.steps > li::before { content:counter(s); position:absolute; left:16px; top:14px; width:28px; height:28px; border-radius:50%; background:var(--accent); color:#fff; font-weight:700; text-align:center; line-height:28px }
+  ol.steps b { display:block }
+  .btn { display:inline-block; margin-top:8px; padding:10px 18px; background:var(--accent); color:#fff; border-radius:9px; text-decoration:none; font-weight:600 }
+  .bm { cursor:grab }
+  button { font:inherit; padding:9px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; margin:8px 8px 0 0 }
+  code { background:var(--chip); padding:1px 6px; border-radius:4px; font-size:.92em; overflow-wrap:anywhere }
+  small, .note { color:var(--muted); font-size:14px }
+  a { color:var(--accent) }
+</style>
+</head>
+<body>
+<h1>Wayback Filter</h1>
+<p class="sub">Reskin any web page like it's 1998 on GeoCities. It runs entirely in your browser: no server, no AI.</p>
+
+<h2>Chrome extension</h2>
+<p class="sub">One button in the toolbar. Works on every site, including the ones that block bookmarklets.</p>
+<ol class="steps">
+  <li><b>Download it</b>
+    <a class="btn" href="dist/wayback-filter-extension.zip" download>Download the extension (.zip)</a></li>
+  <li><b>Unzip it</b>
+    Double-click the zip and keep the folder somewhere it can stay, such as Documents. Chrome loads the extension from that folder.</li>
+  <li><b>Load it into Chrome</b>
+    Type <code>chrome://extensions</code> in the address bar, switch on <em>Developer mode</em> (top right), click <em>Load unpacked</em> and choose the unzipped folder.</li>
+  <li><b>Pin it and press it</b>
+    Click the puzzle-piece icon in the toolbar and pin <em>Wayback Filter</em>. Open any site and click the rainbow <em>W</em>, or press <code>Alt+Shift+G</code>. Click it again to return to the present.</li>
+  <li><b>Optional: live Wayback mode</b>
+    Right-click the <em>W</em>, choose <em>Options</em>, and switch on <em>Geocitify every page automatically</em>. You can also pick a theme there and turn the music, splash screen and sparkles on or off.</li>
+</ol>
+
+<h2>Try it here first</h2>
+<p class="sub">No install needed.</p>
+<a href="demo.html"><button type="button">Open a sample modern site</button></a>
+<button type="button" id="tryhere">Geocitify this page</button>
+
+<h2>Bookmarklet</h2>
+<p class="sub">For Safari, Firefox, or a quick go without installing anything. Some sites block bookmarklets; the extension does not have that limit.</p>
+<ol class="steps">
+  <li><b>Drag this button to your bookmarks bar</b>
+    <a class="btn bm" href="{{BOOKMARKLET}}">Geocitify!</a></li>
+  <li><b>Open any website and click the bookmark</b>
+    Click it again to return to the present.</li>
+</ol>
+<p class="note">On a phone: bookmark this page, then edit the bookmark and replace its address with the contents of <a href="dist/bookmarklet.txt">bookmarklet.txt</a>.</p>
+
+<script>
+  document.getElementById('tryhere').onclick = function () {
+    var s = document.createElement('script'); s.src = 'wayback.js?' + Date.now(); document.body.appendChild(s);
+  };
+</script>
+</body>
+</html>
