@@ -2882,7 +2882,8 @@ w[KEY] = {
   style: function () { return curStyle && curStyle.id; },
   styles: function (id) { return (ERA[id || (cur && cur.id)] || { styles: [] }).styles.map(function (S) { return S.id; }); },
   kind: function () { return PAGE.kind; },
-  page: function () { return { kind: PAGE.kind, kind2: PAGE.kind2, scores: PAGE.scores, accent: PAGE.accent, hue: PAGE.hue, dark: PAGE.dark }; },
+  page: function () { return { kind: PAGE.kind, kind2: PAGE.kind2, scores: PAGE.scores, accent: PAGE.accent, hue: PAGE.hue, dark: PAGE.dark, site: PAGE.site, words: PAGE.words, links: PAGE.links,
+    nav: PAGE.nav.map(function (n) { return n.t; }), heads: PAGE.heads.map(function (h) { return h.t; }), actions: PAGE.actions.map(function (a) { return a.t; }) }; },
   setEra: function (id, styleId) { if (ERA[id]) setEra(id, false, styleId); },
   nextStyle: nextStyle,
   off: function () {
