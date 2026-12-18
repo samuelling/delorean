@@ -3,7 +3,7 @@
 // live mode on, auto.js asks for it on every page load, except on the sites listed as exceptions.
 
 const DEFAULTS = {
-  era: 'geocities', variety: 'match', splash: true, music: true, sparkles: true, dialup: true, always: false,
+  era: 'geocities', variety: 'match', follow: true, followAll: false, splash: true, music: true, sparkles: true, dialup: true, always: false,
   // Live mode leaves these alone from the start: mail, calendars, documents, and this assistant.
   exclude: ['claude.ai', 'mail.google.com', 'calendar.google.com', 'docs.google.com', 'accounts.google.com', 'outlook.office.com', 'outlook.office365.com', 'outlook.live.com']
 };
@@ -34,7 +34,15 @@ async function showState(tabId, era) {
 }
 
 // auto = true when a page load asked for it (live mode): never toggles off, and skips splash screens.
-async function run(tabId, auto) {
+// One at a time per tab: two overlapping runs would each find the filter off, and the second would
+// then switch off what the first had just switched on.
+const queue = {};
+function run(tabId, auto) {
+  const next = (queue[tabId] || Promise.resolve()).then(() => runNow(tabId, auto));
+  queue[tabId] = next.catch(() => {});
+  return next;
+}
+async function runNow(tabId, auto) {
   try {
     if (auto && await isOn(tabId)) return true;
     const s = await settings();
@@ -43,6 +51,7 @@ async function run(tabId, auto) {
     await chrome.scripting.executeScript({ target: { tabId }, files: ['wayback.js'] });
     const on = await isOn(tabId);
     await showState(tabId, on === 'starting' ? s.era : on);       // the style is still being looked up
+    if (!auto) await setFollowing(tabId, !!on);                   // a click turns following on or off with the filter
     return true;
   } catch (e) {
     // Browser pages (chrome://, the Web Store, PDFs) can't be changed.
@@ -54,6 +63,39 @@ async function run(tabId, auto) {
     return false;
   }
 }
+
+// ---- Following links ------------------------------------------------------------------------------
+// A tab where you switched Delorean on keeps it on as you click through to further pages, until you
+// switch it off. Chrome lets a click-granted tab be changed only while it stays on the same site;
+// going on to other sites needs the all-sites permission (the "other sites too" option, or live mode).
+async function following() { return (await chrome.storage.session.get({ following: {} })).following; }
+async function setFollowing(tabId, on) {
+  const f = await following();
+  if (on) f[tabId] = 1; else delete f[tabId];
+  await chrome.storage.session.set({ following: f });
+}
+async function hostOf(tabId) { try { return new URL((await chrome.tabs.get(tabId)).url || '').hostname; } catch (e) { return ''; } }
+chrome.tabs.onRemoved.addListener((tabId) => { setFollowing(tabId, false); });
+chrome.tabs.onUpdated.addListener(async (tabId, info) => {
+  if (info.status !== 'loading' && info.status !== 'complete') return;
+  if (!(await following())[tabId]) return;
+  const s = await settings();
+  if (!s.follow) return;
+  try {
+    if (info.status === 'loading') {
+      // Hold the new page blank until it is dressed. If this lands too early, 'complete' catches it.
+      await chrome.scripting.executeScript({ target: { tabId }, files: ['auto.js'], injectImmediately: true });
+      return;
+    }
+    if (await isOn(tabId)) return;
+    const [r] = await chrome.scripting.executeScript({ target: { tabId }, func: () => !!document.querySelector('input[type=password]') });
+    if ((r && r.result) || excluded(await hostOf(tabId), s.exclude)) return;      // sign-in pages and exceptions are left alone
+    await run(tabId, true);
+  } catch (e) {
+    // No access to this page: it is on another site and the all-sites permission is not held.
+    if (info.status === 'complete') { try { await chrome.action.setBadgeText({ tabId, text: '' }); } catch (e2) {} }
+  }
+});
 
 // Keep the live-mode content script in step with the settings.
 async function syncAuto() {
@@ -92,7 +134,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     settings().then(async (s) => {
       let host = '';
       try { host = new URL(tab.url || sender.url || '').hostname; } catch (e) {}
-      const go = s.always && !excluded(host, s.exclude) && await run(tab.id, true);
+      const want = s.always || (s.follow && (await following())[tab.id]);
+      const go = want && !excluded(host, s.exclude) && await run(tab.id, true);
       reply({ apply: !!go });
     });
     return true;                                   // answer comes later
@@ -106,6 +149,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   } else if (msg.type === 'wbf-shown' && LABEL[msg.era]) {
     showState(tab.id, msg.era);
   } else if (msg.type === 'wbf-off') {
+    setFollowing(tab.id, false);
     showState(tab.id, '');
   } else if (msg.type === 'wbf-exclude') {
     const h = cleanHost(msg.host);

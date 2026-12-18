@@ -1,8 +1,9 @@
-// Live mode. Registered on every page (minus the exceptions) only while the mode is on.
+// Live mode and link-following. Registered on every page (minus the exceptions) while live mode is
+// on, and injected into a followed tab's next page.
 // It runs before the page draws: the page is held blank for a moment so the modern version never
 // flashes up, then the background worker applies the filter and the page is revealed.
 (function () {
-  if (window.top !== window) return;
+  if (window.top !== window || window.__waybackFilter || document.getElementById('wbf-pending')) return;
   var st = document.createElement('style');
   st.id = 'wbf-pending';
   st.textContent = 'body{opacity:0 !important}html::before{content:"Dialing\\2026";position:fixed;top:45%;left:0;right:0;text-align:center;font:15px Menlo,Consolas,monospace;color:#888;z-index:2147483647}';

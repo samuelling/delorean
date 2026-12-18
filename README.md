@@ -59,6 +59,7 @@ The extension lives in `extension/`; `dist/delorean-extension.zip` is the same f
 Right-click the button and choose **Options** for the starting era, how styles are chosen, the extras, and **live mode**, which applies the filter to every page as you browse.
 
 - A click grants the extension access to that one tab (`activeTab`). It asks for nothing else up front.
+- Once it is on in a tab, the pages you click through to are dressed too, until you switch it off. Chrome only allows that within the site where you clicked the button; **On other sites too** in the options asks for access to every site so it can follow you across sites.
 - Live mode needs access to every site, so Chrome asks when you switch it on, and the extension hands the permission back when you switch it off.
 - Live mode skips sign-in pages (any page with a password field) and the sites on the exceptions list, which starts with mail, calendar, documents and claude.ai.
 - In live mode the page is held blank until the filter is on, so the modern version never flashes up. If anything goes wrong it is shown after four seconds regardless.

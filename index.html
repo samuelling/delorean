@@ -22,12 +22,60 @@
   code { background:var(--chip); padding:1px 6px; border-radius:4px; font-size:.92em; overflow-wrap:anywhere }
   small, .note { color:var(--muted); font-size:14px }
   a { color:var(--accent) }
+
+  body { max-width:none; padding:0 }
+  main { max-width:660px; margin:0 auto; padding:8px 16px 60px }
+  .hero { position:relative; overflow:hidden; background:#07041a; color:#fff; text-align:center; padding:54px 16px 0; isolation:isolate }
+  .hero::before { content:""; position:absolute; inset:0; z-index:-2; background:radial-gradient(60% 50% at 50% 62%, #ff2fa8 0%, #7a1fd6 34%, transparent 70%), linear-gradient(#07041a 0%, #1a0b3d 60%, #07041a 100%) }
+  .sun { position:absolute; left:50%; top:34px; width:clamp(180px, 34vw, 300px); aspect-ratio:1; transform:translateX(-50%); border-radius:50%; z-index:-1;
+         background:repeating-linear-gradient(transparent 0 16px, #07041a 16px 21px), linear-gradient(#ffe45c, #ff7a3d 50%, #ff2fa8); -webkit-mask:linear-gradient(#000 52%, transparent 53%); mask:linear-gradient(#000 52%, transparent 53%); filter:drop-shadow(0 0 40px #ff2fa8) }
+  .grid { position:absolute; left:-50%; right:-50%; bottom:0; height:190px; z-index:-1; transform:perspective(320px) rotateX(62deg); transform-origin:50% 100%;
+          background:linear-gradient(#07041a, transparent 30%), repeating-linear-gradient(90deg, #35e0ff 0 2px, transparent 2px 60px), repeating-linear-gradient(0deg, #35e0ff 0 2px, transparent 2px 60px); background-size:auto, 60px 60px, 60px 60px; animation:roll 1.1s linear infinite; opacity:.75 }
+  @keyframes roll { to { background-position:0 0, 0 60px, 0 60px } }
+  .stars { position:absolute; inset:0; z-index:-2; background-image:radial-gradient(1px 1px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 78% 12%, #fff, transparent), radial-gradient(1.5px 1.5px at 32% 30%, #9cf, transparent), radial-gradient(1px 1px at 90% 34%, #fff, transparent), radial-gradient(1.5px 1.5px at 6% 42%, #ff9, transparent), radial-gradient(1px 1px at 60% 8%, #fff, transparent), radial-gradient(1px 1px at 44% 14%, #fff, transparent); animation:twinkle 3s ease-in-out infinite alternate }
+  @keyframes twinkle { to { opacity:.45 } }
+  .hero h1 { font:italic 900 clamp(52px, 13vw, 124px)/.95 "Arial Black", "Helvetica Neue", Impact, sans-serif; letter-spacing:-.04em; margin:0; text-transform:uppercase; transform:skewX(-6deg);
+             filter:drop-shadow(0 0 18px rgba(53,224,255,.7)) drop-shadow(0 6px 0 rgba(255,47,168,.55)) }
+  .hero h1 span { display:inline-block; padding:0 .03em; background:linear-gradient(#fff 0%, #9fe8ff 38%, #2a3cff 50%, #1a0b3d 52%, #ff9be0 62%, #fff 100%); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-stroke:1px rgba(255,255,255,.6); animation:arrive .7s cubic-bezier(.2,1.4,.4,1) both; animation-delay:calc(var(--i) * 60ms) }
+  @keyframes arrive { from { transform:translateX(-120px) scaleX(2.4); opacity:0; filter:blur(8px) } }
+  .tag { font:600 13px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing:.42em; text-transform:uppercase; color:#35e0ff; margin:0 0 14px; text-shadow:0 0 10px #35e0ff }
+  .odo { display:inline-flex; gap:5px; margin:44px 0 8px; padding:9px 12px; background:#000; border:2px solid #35e0ff; border-radius:8px; box-shadow:0 0 22px #35e0ff, inset 0 0 14px rgba(53,224,255,.35) }
+  .odo i { font:normal 700 34px/1 ui-monospace, Menlo, Consolas, monospace; color:#ffe45c; text-shadow:0 0 12px #ff7a3d; width:1ch; overflow:hidden; height:1em }
+  .odo i b { display:block; transition:transform .45s cubic-bezier(.3,1.5,.5,1); font-weight:700 }
+  .what { font:600 15px/1.3 ui-monospace, Menlo, Consolas, monospace; color:#ff9be0; min-height:1.3em; margin:0 0 18px; text-shadow:0 0 8px #ff2fa8 }
+  .hero .sub { color:#e6dcff; max-width:560px; margin:0 auto 22px; font-size:17px }
+  .cta { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-bottom:34px }
+  .cta a { display:inline-block; padding:13px 24px; border-radius:999px; font-weight:800; text-decoration:none; letter-spacing:.02em }
+  .cta .go { background:linear-gradient(90deg, #ff2fa8, #ff7a3d, #ffe45c); color:#1a0b3d; box-shadow:0 0 24px #ff2fa8; animation:pulse 1.8s ease-in-out infinite }
+  .cta .alt { border:2px solid #35e0ff; color:#35e0ff; box-shadow:0 0 14px rgba(53,224,255,.5) }
+  @keyframes pulse { 50% { box-shadow:0 0 44px #ff7a3d; transform:scale(1.04) } }
+  .film { overflow:hidden; border-top:3px solid #ff2fa8; border-bottom:3px solid #35e0ff; background:#000; padding:12px 0 }
+  .film div { display:flex; gap:12px; width:max-content; animation:slide 46s linear infinite }
+  .film:hover div { animation-play-state:paused }
+  .film figure { margin:0; position:relative; flex:none }
+  .film img { display:block; width:330px; height:210px; object-fit:cover; border-radius:6px; border:1px solid #333 }
+  .film figcaption { position:absolute; left:8px; bottom:8px; background:#000; color:#ffe45c; font:700 13px ui-monospace, Menlo, Consolas, monospace; padding:3px 8px; border-radius:4px; border:1px solid #ffe45c }
+  @keyframes slide { to { transform:translateX(-50%) } }
+  h2 { background:linear-gradient(90deg, #ff2fa8, #7a1fd6, #1f8fe0); -webkit-background-clip:text; background-clip:text; color:transparent; font-size:26px; font-weight:900; letter-spacing:-.02em; display:inline-block; margin-bottom:0 }
+  ol.steps > li { transition:transform .15s, box-shadow .15s }
+  ol.steps > li:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(184,0,122,.18) }
+  ol.steps > li::before { background:linear-gradient(135deg, #ff2fa8, #7a1fd6) }
+  .btn { background:linear-gradient(90deg, #ff2fa8, #7a1fd6) }
+  @media (prefers-reduced-motion: reduce) { .grid, .stars, .film div, .cta .go, .hero h1 span { animation:none } .odo i b { transition:none } }
 </style>
 </head>
 <body>
-<h1>Delorean</h1>
-<p class="sub">Put an era dial on any web page and turn it: a 1985 bulletin board, the grey pages of 1993, a 1999 home page, a 2002 portal, a 2006 profile, Web 2.0, flat design, today, and three guesses at 2030, 2040 and 2126. Each era has several styles, and the one that opens is matched to the kind of site you are on. It runs entirely in your browser: no server, no AI.</p>
-
+<header class="hero">
+  <div class="stars"></div><div class="sun"></div><div class="grid"></div>
+  <p class="tag">Any web page &middot; any year</p>
+  <h1 aria-label="Delorean"><span style="--i:0" aria-hidden="true">D</span><span style="--i:1" aria-hidden="true">e</span><span style="--i:2" aria-hidden="true">l</span><span style="--i:3" aria-hidden="true">o</span><span style="--i:4" aria-hidden="true">r</span><span style="--i:5" aria-hidden="true">e</span><span style="--i:6" aria-hidden="true">a</span><span style="--i:7" aria-hidden="true">n</span></h1>
+  <div class="odo" id="odo" aria-hidden="true"><i><b>1</b></i><i><b>9</b></i><i><b>8</b></i><i><b>5</b></i></div>
+  <p class="what" id="what" aria-hidden="true">dial-up bulletin board</p>
+  <p class="sub">Put an era dial on any web page and turn it, from a 1985 bulletin board to three guesses at 2030, 2040 and 2126. Every era has several styles, matched to the kind of site you are on. It runs entirely in your browser: no server, no AI.</p>
+  <div class="cta"><a class="go" href="dist/delorean-extension.zip" download>Download for Chrome</a><a class="alt" href="#tryhere" id="tryhero">Try it on this page</a></div>
+</header>
+<div class="film" aria-label="One news page in every era"><div><figure><img src="assets/era-1985.jpg" alt="The same page in 1985" loading="lazy" width="330" height="210"><figcaption>1985</figcaption></figure><figure><img src="assets/era-1993.jpg" alt="The same page in 1993" loading="lazy" width="330" height="210"><figcaption>1993</figcaption></figure><figure><img src="assets/era-1996.jpg" alt="The same page in 1996" loading="lazy" width="330" height="210"><figcaption>1996</figcaption></figure><figure><img src="assets/era-1999.jpg" alt="The same page in 1999" loading="lazy" width="330" height="210"><figcaption>1999</figcaption></figure><figure><img src="assets/era-2002.jpg" alt="The same page in 2002" loading="lazy" width="330" height="210"><figcaption>2002</figcaption></figure><figure><img src="assets/era-2006.jpg" alt="The same page in 2006" loading="lazy" width="330" height="210"><figcaption>2006</figcaption></figure><figure><img src="assets/era-2009.jpg" alt="The same page in 2009" loading="lazy" width="330" height="210"><figcaption>2009</figcaption></figure><figure><img src="assets/era-2014.jpg" alt="The same page in 2014" loading="lazy" width="330" height="210"><figcaption>2014</figcaption></figure><figure><img src="assets/era-2030.jpg" alt="The same page in 2030" loading="lazy" width="330" height="210"><figcaption>2030</figcaption></figure><figure><img src="assets/era-2040.jpg" alt="The same page in 2040" loading="lazy" width="330" height="210"><figcaption>2040</figcaption></figure><figure><img src="assets/era-2126.jpg" alt="The same page in 2126" loading="lazy" width="330" height="210"><figcaption>2126</figcaption></figure><figure><img src="assets/era-2126b.jpg" alt="The same page in 2126" loading="lazy" width="330" height="210"><figcaption>2126</figcaption></figure><figure><img src="assets/era-1985.jpg" alt="The same page in 1985" loading="lazy" width="330" height="210"><figcaption>1985</figcaption></figure><figure><img src="assets/era-1993.jpg" alt="The same page in 1993" loading="lazy" width="330" height="210"><figcaption>1993</figcaption></figure><figure><img src="assets/era-1996.jpg" alt="The same page in 1996" loading="lazy" width="330" height="210"><figcaption>1996</figcaption></figure><figure><img src="assets/era-1999.jpg" alt="The same page in 1999" loading="lazy" width="330" height="210"><figcaption>1999</figcaption></figure><figure><img src="assets/era-2002.jpg" alt="The same page in 2002" loading="lazy" width="330" height="210"><figcaption>2002</figcaption></figure><figure><img src="assets/era-2006.jpg" alt="The same page in 2006" loading="lazy" width="330" height="210"><figcaption>2006</figcaption></figure><figure><img src="assets/era-2009.jpg" alt="The same page in 2009" loading="lazy" width="330" height="210"><figcaption>2009</figcaption></figure><figure><img src="assets/era-2014.jpg" alt="The same page in 2014" loading="lazy" width="330" height="210"><figcaption>2014</figcaption></figure><figure><img src="assets/era-2030.jpg" alt="The same page in 2030" loading="lazy" width="330" height="210"><figcaption>2030</figcaption></figure><figure><img src="assets/era-2040.jpg" alt="The same page in 2040" loading="lazy" width="330" height="210"><figcaption>2040</figcaption></figure><figure><img src="assets/era-2126.jpg" alt="The same page in 2126" loading="lazy" width="330" height="210"><figcaption>2126</figcaption></figure><figure><img src="assets/era-2126b.jpg" alt="The same page in 2126" loading="lazy" width="330" height="210"><figcaption>2126</figcaption></figure></div></div>
+<main>
 <h2>Chrome extension</h2>
 <p class="sub">One button in the toolbar. Works on every site, including the ones that block bookmarklets.</p>
 <ol class="steps">
@@ -38,7 +86,7 @@
   <li><b>Load it into Chrome</b>
     Type <code>chrome://extensions</code> in the address bar, switch on <em>Developer mode</em> (top right), click <em>Load unpacked</em> and choose the unzipped folder.</li>
   <li><b>Pin it and press it</b>
-    Click the puzzle-piece icon in the toolbar and pin <em>Delorean</em>. Open any site and click the rainbow <em>D</em>, or press <code>Alt+Shift+G</code>. Click it again to return to the present.</li>
+    Click the puzzle-piece icon in the toolbar and pin <em>Delorean</em>. Open any site and click the rainbow <em>D</em>, or press <code>Alt+Shift+G</code>. Click it again to return to the present. While it is on, the pages you click through to on that site stay in the era; a switch in <em>Options</em> extends that to other sites.</li>
   <li><b>Turn the dial</b>
     A small bar appears at the bottom of the page. The arrows, or the <code>[</code> and <code>]</code> keys, move one era earlier or later. The <em>&#8635;</em> button, or the <code>\</code> key, changes the style within an era: every era has three to six, and your pick is remembered for that site. The bar also has the music button, a link to the Internet Archive's real capture of the page for that year, and <em>Never here</em> to exempt a site.</li>
   <li><b>Optional: live mode</b>
@@ -61,10 +109,24 @@
 <p class="note">How the eras were tuned: <a href="https://github.com/samuelling/delorean/blob/main/docs/nytimes-study.md">a study of nytimes.com from 1996 to 2026</a>.</p>
 <p class="note">On a phone: bookmark this page, then edit the bookmark and replace its address with the contents of <a href="dist/bookmarklet.txt">bookmarklet.txt</a>.</p>
 
+</main>
 <script>
-  document.getElementById('tryhere').onclick = function () {
-    var s = document.createElement('script'); s.src = 'wayback.js?' + Date.now(); document.body.appendChild(s);
-  };
+  function tryIt(e) { if (e) e.preventDefault(); var s = document.createElement('script'); s.src = 'wayback.js?' + Date.now(); document.body.appendChild(s); }
+  document.getElementById('tryhere').onclick = tryIt;
+  document.getElementById('tryhero').onclick = tryIt;
+  // The year readout in the header steps through the stops on the dial.
+  (function () {
+    var stops = [['1985', 'dial-up bulletin board'], ['1993', 'the first grey pages'], ['1996', 'the web goes public'], ['1999', 'home pages and guestbooks'], ['2002', 'the dot-com portal'], ['2006', 'profiles and blogs'],
+                 ['2009', 'web 2.0 (beta)'], ['2014', 'flat design'], ['2030', 'a guess: the page answers you'], ['2040', 'a guess: your agent reads it'], ['2126', 'a guess: there is no page']];
+    var cells = document.querySelectorAll('#odo b'), what = document.getElementById('what'), at = 0;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    setInterval(function () {
+      at = (at + 1) % stops.length;
+      var y = stops[at][0];
+      cells.forEach(function (c, i) { c.style.transform = 'translateY(-100%)'; setTimeout(function () { c.textContent = y[i]; c.style.transition = 'none'; c.style.transform = 'translateY(100%)'; c.offsetHeight; c.style.transition = ''; c.style.transform = ''; }, 140 + i * 50); });
+      what.textContent = stops[at][1];
+    }, 1900);
+  })();
 </script>
 </body>
 </html>

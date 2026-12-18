@@ -1,7 +1,7 @@
 // Settings live in chrome.storage.sync. The background worker watches them and keeps live mode's
 // content script registered (or not) to match, so this page only reads and writes settings.
 const DEFAULTS = {
-  era: 'geocities', variety: 'match', splash: true, music: true, sparkles: true, dialup: true, always: false,
+  era: 'geocities', variety: 'match', follow: true, followAll: false, splash: true, music: true, sparkles: true, dialup: true, always: false,
   exclude: ['claude.ai', 'mail.google.com', 'calendar.google.com', 'docs.google.com', 'accounts.google.com', 'outlook.office.com', 'outlook.office365.com', 'outlook.live.com']
 };
 const ALL_SITES = { origins: ['http://*/*', 'https://*/*'] };
@@ -61,9 +61,26 @@ function paintSites(list) {
 async function init() {
   const s = Object.assign({}, DEFAULTS, await chrome.storage.sync.get(DEFAULTS));
   paintEras(s.era); paintVariety(s.variety); paintSites(s.exclude);
-  ['splash', 'music', 'sparkles', 'dialup'].forEach((k) => {
+  ['splash', 'music', 'sparkles', 'dialup', 'follow'].forEach((k) => {
     $(k).checked = s[k];
     $(k).addEventListener('change', async () => { await chrome.storage.sync.set({ [k]: $(k).checked }); say('Saved.'); });
+  });
+
+  // Following onto other sites needs the same all-sites permission as live mode.
+  const holds = await chrome.permissions.contains(ALL_SITES);
+  $('followAll').checked = s.followAll && holds;
+  if (s.followAll && !holds) await chrome.storage.sync.set({ followAll: false });
+  $('followAll').addEventListener('change', async () => {
+    if ($('followAll').checked) {
+      const ok = await chrome.permissions.request(ALL_SITES);     // must run straight from the click
+      if (!ok) { $('followAll').checked = false; say('Left off: permission was not granted.'); return; }
+      await chrome.storage.sync.set({ followAll: true, follow: true }); $('follow').checked = true;
+      say('On. Delorean now follows you from site to site.');
+    } else {
+      await chrome.storage.sync.set({ followAll: false });
+      if (!$('always').checked) await chrome.permissions.remove(ALL_SITES);
+      say('Off.' + ($('always').checked ? '' : ' Permission handed back.'));
+    }
   });
 
   // Live mode is only really on while Chrome still holds the permission.
@@ -78,8 +95,8 @@ async function init() {
       say('On. Every page you open from now on gets the treatment.');
     } else {
       await chrome.storage.sync.set({ always: false });
-      await chrome.permissions.remove(ALL_SITES);
-      say('Off. Permission handed back.');
+      if (!$('followAll').checked) await chrome.permissions.remove(ALL_SITES);
+      say('Off.' + ($('followAll').checked ? '' : ' Permission handed back.'));
     }
   });
 
