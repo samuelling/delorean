@@ -107,6 +107,7 @@ function clutter(n, cs, layout, tag) {
   if (tag === 'A' && text.length < 40 && /^skip (to|navigation|nav|main|content)/i.test(text)) return true;     // keyboard skip links
   var role = n.getAttribute('role');
   // a button that opens a menu we have already put away is a button that does nothing
+  if ((tag === 'BUTTON' || role === 'button') && text.length < 60 && /^(expand|collapse|toggle|show more|open menu)\b/i.test(text)) return true;
   if ((tag === 'BUTTON' || role === 'button') && n.getAttribute('aria-expanded') === 'false' && text.length < 60 && !n.querySelector('img')) return true;
   if ((tag === 'BUTTON' || role === 'button') && !text && !n.querySelector('img')) return true;
   if (text.length < 3 && (role === 'tablist' || role === 'tab' || role === 'progressbar' || role === 'slider' || role === 'scrollbar')) return true;   // carousel dots and the like
@@ -187,7 +188,7 @@ function gatherNav() {
     for (var i = 0; i < as.length && out.length < 16; i++) {
       var a = as[i], t = visibleText(a), href = a.getAttribute('href') || '';
       if (t.length < 2 || t.length > 26 || href === '#' || /^javascript:/i.test(href)) continue;
-      if (UTILITY.test(t) || /\b(download|get)\b.*\bapp\b/i.test(t) || /^(watch|listen)( live)?$/i.test(t)) continue;                          // account and housekeeping links are not sections
+      if (UTILITY.test(t) || /\b(download|get)\b.*\bapp\b/i.test(t) || /^(watch|listen)( live)?$/i.test(t) || /^(my |saved |your )/i.test(t) || /^(bids\/offers|selling|payments|buy again|list an item)$/i.test(t)) continue;                          // account and housekeeping links are not sections
       if (!allowHidden && a.closest('[data-wbf-hide]')) continue;
       var k = t.toLowerCase();
       if (seenText[k]) continue;
