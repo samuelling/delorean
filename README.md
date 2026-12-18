@@ -72,6 +72,10 @@ Right-click the button and choose **Options** for the starting era, how styles a
 - The visitor counter and the guestbook are real but local: they are stored on your computer, per site.
 - Chrome's own pages (`chrome://`, the Web Store) cannot be changed; the button shows `n/a` there.
 
+## Safari (Mac, iPhone, iPad)
+
+The same extension runs in Safari through Apple's converter. See [safari/README.md](safari/README.md).
+
 ## Bookmarklet
 
 Open `index.html`, drag the **Delorean** button to your bookmarks bar, then click it on any site. Sites with a strict Content Security Policy (GitHub, some banks) block bookmarklets; use the extension there.
@@ -108,6 +112,6 @@ python3 tools/test/styles.py "$PWD" /tmp/shots https://example.com flat,after # 
 
 ## Ideas
 
-- A Safari build (the same extension wrapped with Apple's converter) and a Chrome Web Store listing
+- A Chrome Web Store and App Store listing
 - A page with its own address bar that shows any site through the dial, for phones
 - More stops and styles: a 2004 photo-sharing site, a 1997 push channel, Talkomatic chat for 1973

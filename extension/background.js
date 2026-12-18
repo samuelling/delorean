@@ -68,11 +68,13 @@ async function runNow(tabId, auto) {
 // A tab where you switched Delorean on keeps it on as you click through to further pages, until you
 // switch it off. Chrome lets a click-granted tab be changed only while it stays on the same site;
 // going on to other sites needs the all-sites permission (the "other sites too" option, or live mode).
-async function following() { return (await chrome.storage.session.get({ following: {} })).following; }
+// Session storage is cleared when the browser quits. Safari before 16.4 lacks it: keep it in memory there.
+const SESSION = chrome.storage.session || { _m: {}, async get(d) { return Object.assign({}, d, this._m); }, async set(o) { Object.assign(this._m, o); } };
+async function following() { return (await SESSION.get({ following: {} })).following; }
 async function setFollowing(tabId, on) {
   const f = await following();
   if (on) f[tabId] = 1; else delete f[tabId];
-  await chrome.storage.session.set({ following: f });
+  await SESSION.set({ following: f });
 }
 async function hostOf(tabId) { try { return new URL((await chrome.tabs.get(tabId)).url || '').hostname; } catch (e) { return ''; } }
 chrome.tabs.onRemoved.addListener((tabId) => { setFollowing(tabId, false); });
