@@ -225,7 +225,9 @@ function applyStyle(E, S, first) {
   var title = prop('title');
   doc.title = title ? title.call(S, origTitle) : origTitle;
   if (prop('sparkles') && O.sparkles !== false && !calm) sparkleTrail();
-  if (snd.on) playMusic(prop('tune') || 'ambient');       // keep playing, in this era's style
+  // Before 1993 pages made no sound: music playing in another era stops here (the music button
+  // still works if you ask for it). From 1993 on it keeps playing, in this era's style.
+  if (snd.on) { if (E.year < 1993) stopMusic(); else playMusic(prop('tune') || 'ambient'); }
   var splash = prop('splash');
   if (first && splash && O.splash !== false && !O.auto) splash.call(S);
   if (bar) bar.update();

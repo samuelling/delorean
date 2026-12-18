@@ -846,7 +846,9 @@ function applyStyle(E, S, first) {
   var title = prop('title');
   doc.title = title ? title.call(S, origTitle) : origTitle;
   if (prop('sparkles') && O.sparkles !== false && !calm) sparkleTrail();
-  if (snd.on) playMusic(prop('tune') || 'ambient');       // keep playing, in this era's style
+  // Before 1993 pages made no sound: music playing in another era stops here (the music button
+  // still works if you ask for it). From 1993 on it keeps playing, in this era's style.
+  if (snd.on) { if (E.year < 1993) stopMusic(); else playMusic(prop('tune') || 'ambient'); }
   var splash = prop('splash');
   if (first && splash && O.splash !== false && !O.auto) splash.call(S);
   if (bar) bar.update();
@@ -1122,7 +1124,7 @@ function termMenu(box, labelOf) {
 function modemSplash(dialLabel, connectLine) {
   var s = splashScreen('background:#000;color:#aaa;font:16px/1.4 Menlo,Consolas,"Courier New",monospace;align-items:flex-start;justify-content:flex-start;text-align:left;cursor:pointer',
     '<pre style="margin:0;font:inherit;color:#aaa;white-space:pre-wrap" class="wbf-log">ATZ\nOK\n</pre><div class="wbf-go"><span style="color:#ff5">[ CLICK TO DIAL ' + esc(dialLabel) + ' ]</span> <span class="wbf-cursor" style="background:#aaa">&nbsp;</span></div>' +
-    '<label style="margin-top:14px;font-size:13px;color:#777"><input type="checkbox" class="wbf-snd"' + (O.music !== false ? ' checked' : '') + '> modem speaker on</label>');
+    '<label style="margin-top:14px;font-size:13px;color:#777"><input type="checkbox" class="wbf-snd"> modem speaker on</label>');
   var log = s.querySelector('.wbf-log'), dialed = false;
   s.querySelector('label').addEventListener('click', function (e) { e.stopPropagation(); });
   s.addEventListener('click', function () {

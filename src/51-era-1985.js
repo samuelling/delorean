@@ -34,7 +34,7 @@ function termMenu(box, labelOf) {
 function modemSplash(dialLabel, connectLine) {
   var s = splashScreen('background:#000;color:#aaa;font:16px/1.4 Menlo,Consolas,"Courier New",monospace;align-items:flex-start;justify-content:flex-start;text-align:left;cursor:pointer',
     '<pre style="margin:0;font:inherit;color:#aaa;white-space:pre-wrap" class="wbf-log">ATZ\nOK\n</pre><div class="wbf-go"><span style="color:#ff5">[ CLICK TO DIAL ' + esc(dialLabel) + ' ]</span> <span class="wbf-cursor" style="background:#aaa">&nbsp;</span></div>' +
-    '<label style="margin-top:14px;font-size:13px;color:#777"><input type="checkbox" class="wbf-snd"' + (O.music !== false ? ' checked' : '') + '> modem speaker on</label>');
+    '<label style="margin-top:14px;font-size:13px;color:#777"><input type="checkbox" class="wbf-snd"> modem speaker on</label>');
   var log = s.querySelector('.wbf-log'), dialed = false;
   s.querySelector('label').addEventListener('click', function (e) { e.stopPropagation(); });
   s.addEventListener('click', function () {
