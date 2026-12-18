@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:site_name" content="The Daily Fixture">
+<title>The Daily Fixture - Breaking News, World News &amp; Multimedia</title>
+<!-- A stand-in for a modern news front page. It deliberately uses the things that trip a restyler:
+     sticky header, hidden drawers and dialogs, !important utility classes, deep div nesting, fixed
+     heights, aspect-ratio boxes, carousels, icon pseudo-elements, scroll-reveal sections, ad slots. -->
+<style>
+  :root { --ink:#121212; --rule:#dfdfdf; }
+  * { box-sizing:border-box }
+  body { margin:0; font:16px/1.5 Georgia,"Times New Roman",serif; color:var(--ink); background:#fff }
+  .d-flex { display:flex !important } .d-none { display:none !important } .pos-fixed { position:fixed !important }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0) }
+  header.site { position:sticky; top:0; z-index:50; background:#fff; border-bottom:1px solid var(--rule) }
+  .mast { justify-content:space-between; align-items:center; padding:10px 24px }
+  .mast .logo { font:700 34px/1 "Old English Text MT",Georgia,serif; letter-spacing:-1px }
+  .mast button { border:1px solid #000; background:#fff; border-radius:3px; padding:6px 12px; font:600 11px Arial,sans-serif; letter-spacing:1px; text-transform:uppercase }
+  nav.sections { justify-content:center; gap:22px; padding:8px 24px; font:500 13px Arial,sans-serif; white-space:nowrap }
+  nav.sections a { color:#121212; text-decoration:none }
+  .drawer { position:fixed; top:0; left:0; width:320px; height:100vh; background:#fff; transform:translateX(-100%); transition:transform .3s; padding:24px; z-index:99 }
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.6); opacity:0; pointer-events:none; z-index:100 }
+  .modal .box { position:absolute; top:20%; left:50%; transform:translateX(-50%); background:#fff; padding:40px; width:480px }
+  .cookie { bottom:0; left:0; right:0; background:#121212; color:#fff; padding:14px 24px; font:13px Arial,sans-serif; z-index:60; justify-content:space-between }
+  .wrap { max-width:1200px; margin:0 auto; padding:0 24px }
+  .ad { min-height:250px; background:#f7f7f7; display:flex; align-items:center; justify-content:center; font:10px Arial,sans-serif; letter-spacing:2px; color:#999; margin:16px 0 }
+  .grid { display:grid; grid-template-columns:2fr 1fr; gap:32px; border-top:1px solid #000; padding-top:16px }
+  .story { border-bottom:1px solid var(--rule); padding:0 0 18px; margin:0 0 18px }
+  .story h2 { font:700 30px/1.1 Georgia,serif; margin:0 0 8px } .story h3 { font:700 20px/1.2 Georgia,serif; margin:0 0 6px }
+  .story a { color:inherit; text-decoration:none } .story p { margin:0; color:#444 }
+  .kicker { font:700 11px Arial,sans-serif; letter-spacing:1px; text-transform:uppercase; color:#c00 }
+  .kicker::before { content:"\25CF"; margin-right:6px } .live::after { content:"LIVE"; background:#c00; color:#fff; padding:1px 5px; margin-left:8px; font:700 10px Arial }
+  .media { position:relative; aspect-ratio:3/2; overflow:hidden; background:#eee; margin:0 0 10px }
+  .media img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+  .media figcaption { position:absolute; bottom:0; left:0; right:0; background:linear-gradient(transparent,rgba(0,0,0,.7)); color:#fff; font:12px Arial; padding:24px 10px 6px }
+  .carousel { display:flex; gap:16px; overflow-x:auto; height:230px; scroll-snap-type:x mandatory }
+  .carousel .card { flex:0 0 260px; scroll-snap-align:start } .carousel img { width:260px; height:150px; object-fit:cover; border-radius:8px }
+  .opinion .who { display:flex; gap:10px; align-items:center } .opinion img { width:40px; height:40px; border-radius:50% }
+  .reveal { opacity:0; transform:translateY(40px); transition:all .6s }
+  .icon { width:18px; height:18px; vertical-align:middle }
+  footer.site { background:#fafafa; border-top:1px solid var(--rule); margin-top:40px; padding:32px 24px; font:13px Arial,sans-serif }
+  footer .cols { display:grid; grid-template-columns:repeat(4,1fr); gap:24px; max-width:1200px; margin:0 auto }
+  footer nav a { display:block; color:#333; text-decoration:none; padding:2px 0 }
+</style>
+</head>
+<body>
+<a class="sr-only" href="#main">Skip to content</a>
+<header class="site">
+  <div class="mast d-flex">
+    <div class="d-flex" style="gap:10px;align-items:center">
+      <button aria-label="Sections menu"><svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke="#000" stroke-width="2"/></svg></button>
+      <button aria-label="Search"><svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6" fill="none" stroke="#000" stroke-width="2"/><path d="M15 15l6 6" stroke="#000" stroke-width="2"/></svg></button>
+    </div>
+    <div class="logo">The Daily Fixture</div>
+    <div class="d-flex" style="gap:8px"><button>Subscribe for $1/week</button><button>Log in</button></div>
+  </div>
+  <nav class="sections d-flex" aria-label="Sections">
+    <a href="/world">World</a><a href="/us">U.S.</a><a href="/politics">Politics</a><a href="/ny">N.Y.</a><a href="/business">Business</a><a href="/opinion">Opinion</a>
+    <a href="/science">Science</a><a href="/health">Health</a><a href="/sports">Sports</a><a href="/arts">Arts</a><a href="/books">Books</a><a href="/style">Style</a><a href="/food">Food</a><a href="/travel">Travel</a>
+  </nav>
+</header>
+
+<div class="drawer" aria-hidden="true"><nav aria-label="Drawer"><a href="/world">World</a><a href="/games">Games</a><a href="/cooking">Cooking</a><a href="/audio">Audio</a><a href="/account">Account</a></nav><p>SECRET DRAWER TEXT</p></div>
+<div class="modal" role="dialog" aria-hidden="true"><div class="box"><h2>SECRET PAYWALL DIALOG</h2><p>You have reached your limit of free articles.</p><button>Subscribe</button></div></div>
+<div class="d-none"><p>SECRET UTILITY-HIDDEN TEXT</p></div>
+
+<div class="wrap">
+  <div class="ad">ADVERTISEMENT</div>
+  <main id="main">
+    <div class="grid">
+      <div><div><div><div>
+        <article class="story">
+          <span class="kicker live">Congress</span>
+          <figure class="media"><img alt="Lawmakers on the steps" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='600'%3E%3Crect width='900' height='600' fill='%23526d82'/%3E%3Ccircle cx='300' cy='260' r='90' fill='%23dde6ed'/%3E%3Crect x='480' y='200' width='260' height='300' fill='%2327374d'/%3E%3C/svg%3E"><figcaption>Lawmakers gather before the vote. Photo: Staff</figcaption></figure>
+          <h2><a href="/a/1">Budget Deal Reached After Marathon Session, Averting Shutdown</a></h2>
+          <p>Negotiators emerged before dawn with a compromise that funds the government through the fall and leaves the hardest questions for later.</p>
+        </article>
+        <article class="story">
+          <span class="kicker">Science</span>
+          <h3><a href="/a/2">A Telescope's First Year Rewrites the Catalog of Nearby Galaxies</a></h3>
+          <p>Astronomers say the survey has already doubled the number of known dwarf galaxies within reach of detailed study.</p>
+        </article>
+        <article class="story">
+          <span class="kicker">Business</span>
+          <h3><a href="/a/3">Why Your Grocery Bill Stopped Rising and Your Rent Did Not</a></h3>
+          <p>Two price indexes that usually move together have come apart. Economists disagree about which one to believe.</p>
+        </article>
+      </div></div></div></div>
+      <aside>
+        <section class="opinion story">
+          <span class="kicker">Opinion</span>
+          <div class="who"><img alt="" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='80' height='80' fill='%23b5838d'/%3E%3C/svg%3E"><div><h3><a href="/o/1">The Case for Boring Infrastructure</a></h3><span>By A. Columnist</span></div></div>
+          <p>Nobody cuts a ribbon on a repaired culvert. They should.</p>
+        </section>
+        <div class="ad" style="min-height:600px">ADVERTISEMENT</div>
+        <section class="story"><h3><a href="/a/4">Most Popular</a></h3>
+          <ol><li><a href="/a/5">The 25 Best Sandwiches Within a Day's Drive</a></li><li><a href="/a/6">How to Fall Asleep Faster, According to People Who Study It</a></li><li><a href="/a/7">A Lost Chord Progression Turns Up in an Attic</a></li></ol>
+        </section>
+      </aside>
+    </div>
+
+    <section class="story">
+      <h3>More to Read</h3>
+      <div class="carousel">
+        <div class="card"><img alt="A harbor" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='300'%3E%3Crect width='520' height='300' fill='%232a9d8f'/%3E%3Cpath d='M0 220 Q130 160 260 220 T520 200 V300 H0Z' fill='%23264653'/%3E%3C/svg%3E"><h3><a href="/a/8">The Harbor Town That Voted to Stay Small</a></h3></div>
+        <div class="card"><img alt="A mountain" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='300'%3E%3Crect width='520' height='300' fill='%23e9c46a'/%3E%3Cpath d='M60 300 L260 60 L460 300Z' fill='%23f4a261'/%3E%3C/svg%3E"><h3><a href="/a/9">What the Mountain Guides Know About Risk</a></h3></div>
+        <div class="card"><img alt="A city at night" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='300'%3E%3Crect width='520' height='300' fill='%231d3557'/%3E%3Crect x='80' y='120' width='60' height='180' fill='%23457b9d'/%3E%3Crect x='200' y='60' width='80' height='240' fill='%23a8dadc'/%3E%3C/svg%3E"><h3><a href="/a/10">Night Shift: The City After the Last Train</a></h3></div>
+      </div>
+    </section>
+
+    <section class="story reveal">
+      <span class="kicker">The Long Read</span>
+      <h2><a href="/a/11">Forty Years of Front Pages, and What They Left Out</a></h2>
+      <p>This section fades in when you scroll to it, so a restyler that hides everything invisible would lose it.</p>
+    </section>
+  </main>
+</div>
+
+<div class="cookie pos-fixed d-flex"><span>We use cookies to improve your experience.</span><button>Accept all</button></div>
+
+<footer class="site">
+  <div class="cols">
+    <nav aria-label="News"><b>News</b><a href="/home">Home Page</a><a href="/world">World</a><a href="/us">U.S.</a></nav>
+    <nav aria-label="Arts"><b>Arts</b><a href="/books">Books</a><a href="/movies">Movies</a><a href="/music">Music</a></nav>
+    <nav aria-label="Living"><b>Living</b><a href="/food">Food</a><a href="/travel">Travel</a><a href="/health">Health</a></nav>
+    <nav aria-label="More"><b>More</b><a href="/games">Games</a><a href="/cooking">Cooking</a><a href="/jobs">Jobs</a></nav>
+  </div>
+  <p style="text-align:center;color:#777">&copy; 2026 The Daily Fixture Company</p>
+</footer>
+</body>
+</html>

@@ -1,21 +1,43 @@
 {
   "manifest_version": 3,
   "name": "Wayback Filter",
-  "version": "0.1.0",
-  "description": "Reskin any web page like it's 1998 on GeoCities. Click the button to go back; click again to return to the future.",
-  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
-  "action": {
-    "default_title": "Geocitify this page",
-    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+  "version": "0.2.0",
+  "description": "Turn the era dial on any web page: 1985 BBS, 1999 GeoCities, 2009 Web 2.0, a guess at 2040, and stops between. Click again to return to the present.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
   },
-  "background": { "service_worker": "background.js" },
-  "options_ui": { "page": "options.html", "open_in_tab": false },
-  "permissions": ["activeTab", "scripting", "storage"],
-  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "action": {
+    "default_title": "Wayback Filter: change this page's era",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": false
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
   "commands": {
     "_execute_action": {
-      "suggested_key": { "default": "Alt+Shift+G" },
-      "description": "Geocitify the current page (toggle)"
+      "suggested_key": {
+        "default": "Alt+Shift+G"
+      },
+      "description": "Turn Wayback Filter on or off for the current page"
     }
   }
 }

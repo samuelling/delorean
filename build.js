@@ -1,41 +1,46 @@
-// Build: src/wayback.js -> dist/wayback.min.js, dist/bookmarklet.txt, extension/wayback.js, dist/wayback-filter-extension.zip, and fills index.html
+// Build: src/NN-*.js -> wayback.js (readable, one file), dist/wayback.min.js, dist/bookmarklet.txt,
+// extension/wayback.js, dist/wayback-filter-extension.zip, and index.html from index.template.html.
 const fs = require('fs');
 const path = require('path');
+const at = (...p) => path.join(__dirname, ...p);
 
-const src = fs.readFileSync(path.join(__dirname, 'src/wayback.js'), 'utf8');
-fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
+const banner = `/*!
+ * Wayback Filter. Turn the era dial on any web page: 1985 BBS, 1993, 1996, 1999 GeoCities, 2002,
+ * 2006, 2009, 2014, now, and two guesses at 2030 and 2040.
+ * No servers, no AI, no dependencies. Runs as a Chrome extension or a bookmarklet.
+ * Running it a second time on the same page undoes it. Source: src/ (this file is generated).
+ */`;
+const parts = fs.readdirSync(at('src')).filter(f => /^\d\d-.*\.js$/.test(f)).sort();
+const body = parts.map(f => `// ===== ${f} =====\n` + fs.readFileSync(at('src', f), 'utf8')).join('\n');
+const src = `${banner}\n(function () {\n${body}\n})();\n`;
+fs.mkdirSync(at('dist'), { recursive: true });
 
 async function minify(code) {
   try {
     const { minify } = require('terser');
     const r = await minify(code, { compress: true, mangle: true, format: { comments: false } });
     if (r.code) return r.code;
-  } catch (e) { /* terser not installed: fall back */ }
-  // Fallback: strip block comments and full-line // comments only (safe for this source)
-  return code
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .split('\n').filter(l => !/^\s*\/\//.test(l)).map(l => l.trim()).join('\n');
+  } catch (e) { console.log('terser unavailable, using a plain strip:', e.message.split('\n')[0]); }
+  return code.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter(l => !/^\s*\/\//.test(l)).map(l => l.trim()).join('\n');
 }
 
 (async () => {
+  new Function(src);                                         // fail the build on a syntax error
   const min = await minify(src);
-  fs.writeFileSync(path.join(__dirname, 'dist/wayback.min.js'), min);
+  fs.writeFileSync(at('wayback.js'), src);
+  fs.writeFileSync(at('extension/wayback.js'), src);         // readable copy, as store review prefers
+  fs.writeFileSync(at('dist/wayback.min.js'), min);
   const bookmarklet = 'javascript:' + encodeURIComponent(min);
-  fs.writeFileSync(path.join(__dirname, 'dist/bookmarklet.txt'), bookmarklet);
+  fs.writeFileSync(at('dist/bookmarklet.txt'), bookmarklet);
 
-  const tplPath = path.join(__dirname, 'index.template.html');
-  if (fs.existsSync(tplPath)) {
-    const html = fs.readFileSync(tplPath, 'utf8').replace('{{BOOKMARKLET}}', bookmarklet.replace(/&/g, '&amp;').replace(/"/g, '&quot;'));
-    fs.writeFileSync(path.join(__dirname, 'index.html'), html);
+  if (fs.existsSync(at('index.template.html'))) {
+    const html = fs.readFileSync(at('index.template.html'), 'utf8').replace('{{BOOKMARKLET}}', () => bookmarklet.replace(/&/g, '&amp;').replace(/"/g, '&quot;'));
+    fs.writeFileSync(at('index.html'), html);
   }
-  fs.copyFileSync(path.join(__dirname, 'src/wayback.js'), path.join(__dirname, 'wayback.js'));
-
-  // Chrome extension: same script, readable (unminified) for store review, plus a zip to share
-  fs.copyFileSync(path.join(__dirname, 'src/wayback.js'), path.join(__dirname, 'extension/wayback.js'));
   try {
-    const zip = path.join(__dirname, 'dist/wayback-filter-extension.zip');
+    const zip = at('dist/wayback-filter-extension.zip');
     if (fs.existsSync(zip)) fs.unlinkSync(zip);
-    require('child_process').execSync('zip -qr ../dist/wayback-filter-extension.zip . -x ".*"', { cwd: path.join(__dirname, 'extension') });
+    require('child_process').execSync('zip -qr ../dist/wayback-filter-extension.zip . -x ".*"', { cwd: at('extension') });
   } catch (e) { console.log('zip skipped:', e.message.split('\n')[0]); }
-  console.log('min size:', min.length, 'bytes; bookmarklet size:', bookmarklet.length, 'chars');
+  console.log(`${parts.length} source files -> wayback.js ${Math.round(src.length / 1024)} KB, min ${Math.round(min.length / 1024)} KB, bookmarklet ${Math.round(bookmarklet.length / 1024)} KB`);
 })();

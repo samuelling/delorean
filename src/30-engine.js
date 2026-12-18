@@ -1,0 +1,245 @@
+// ---- Engine: the shared stylesheet, the era registry, and switching between eras ----------------
+//
+// How the styles win. Everything goes in three cascade layers, and every declaration is !important.
+// For !important declarations, a layer beats anything outside layers, and an earlier layer beats a
+// later one. So: wbftop (structure) > wbfera (the look) > wbfbase (the strip-down) > the page's own
+// CSS, including its !important utility classes, whatever their specificity.
+
+var calm = false;
+try { calm = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+// Adds !important to every declaration in a CSS string (keyframes are kept out of these strings).
+function I(css) { return css.replace(/([^;{}]+:[^;{}]+)(;|(?=}))/g, '$1 !important$2'); }
+
+var KEEP = ':not([class*="wbf-"]):not(.wbf-keep *)';
+var ALL = ':where(body *:not(svg):not(svg *)' + KEEP + ')';
+var BOX = ':where(body :is(div,section,article,main,aside,nav,header,footer,form,figure,figcaption,ul,ol,li,dl,dd,dt,details,summary,fieldset,label,picture,span,a,p,h1,h2,h3,h4,h5,h6,blockquote)' + KEEP + ')';
+
+var KEYFRAMES =
+  '@keyframes wbfBlink{50%{opacity:0}}' +
+  '@keyframes wbfRainbow{to{background-position:200% 0}}' +
+  '@keyframes wbfScroll{to{transform:translateX(-100%)}}' +
+  '@keyframes wbfLoad{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}' +
+  '@keyframes wbfCursor{50%{background:transparent;color:inherit}}' +
+  '@keyframes wbfPulse{50%{transform:scale(1.06)}}';
+
+var BASE =
+  'html{overflow-x:hidden}html,body{height:auto;min-height:0;max-width:none}' +
+  'body{overflow:visible;position:relative;margin:0 auto;float:none;width:auto;min-width:0;transform:none;display:block;text-align:left;font-weight:normal;font-style:normal;letter-spacing:0;zoom:1;box-sizing:border-box}' +
+  // 1. strip the modern styling off every element of the page (never off our own, marked wbf-*)
+  ALL + '{background-image:none;background-color:transparent;color:inherit;box-shadow:none;text-shadow:none;border-radius:0;' +
+    'font-family:inherit;font-size:inherit;line-height:inherit;font-weight:inherit;font-style:inherit;letter-spacing:0;word-spacing:0;text-transform:none;text-indent:0;white-space:normal;' +
+    'transition:none;animation:none;backdrop-filter:none;filter:none;opacity:1;mask:none;clip-path:none;-webkit-text-fill-color:currentcolor;' +
+    'position:static;float:none;transform:none;inset:auto;max-width:100%;text-align:inherit;outline:0;columns:auto}' +
+  // 2. flatten boxes: no fixed sizes, no clipping, no borders, no spacing of their own
+  BOX + '{margin:0;padding:0;min-height:0;height:auto;max-height:none;width:auto;min-width:0;overflow:visible;border:0;aspect-ratio:auto}' +
+  ':where(body *' + KEEP + ')::before,:where(body *' + KEEP + ')::after{content:none}' +
+  // 3. sensible document defaults that an era can restyle
+  ':where(body) :is(b,strong,th,h1,h2,h3,h4,h5,h6){font-weight:bold}' +
+  ':where(body) :is(i,em,cite,dfn){font-style:italic}' +
+  ':where(body) :is(p,blockquote,figure){margin:.6em 0}' +
+  ':where(body) :is(h1,h2,h3,h4,h5,h6){margin:.8em 0 .35em;line-height:1.15}' +
+  ':where(body) :is(ul,ol){margin:.5em 0;padding-left:1.6em;list-style:disc outside}' +
+  ':where(body) ol{list-style:decimal outside}' +
+  ':where(body) li{display:list-item;margin:.15em 0}' +
+  ':where(body) :is(pre,pre *,textarea){white-space:pre-wrap}' +
+  ':where(body) :is(img,video,canvas,iframe,embed,object){max-width:100%}' +
+  ':where(body) img[data-wbf-pic]{width:auto;height:auto;max-width:min(100%,340px);display:block;margin:8px auto;object-fit:contain}' +
+  ':where(body) svg{max-width:min(100%,160px);max-height:160px;position:static;transform:none}' +
+  ':where(body) :is(table){max-width:100%;width:auto;border-collapse:separate}' +
+  ':where(body) :is(td,th){white-space:normal;overflow-wrap:anywhere;padding:3px 5px;vertical-align:top}' +
+  ':where(body) :is(button,input,select,textarea){position:static;transform:none;max-width:100%;box-shadow:none;border-radius:0;text-shadow:none;background-image:none;font-size:13px;height:auto;min-height:0;width:auto;margin:2px;letter-spacing:0;text-transform:none}' +
+  ':where(body) a{cursor:pointer}' +
+  '[data-wbf-flat]{display:block}';
+
+var TOPCSS =
+  '[data-wbf-hide]{display:none}' +
+  'html[data-wbf-navhide] [data-wbf-nav],html[data-wbf-headhide] [data-wbf-head]{display:none}' +
+  '.wbf-keep,.wbf-keep *{box-sizing:border-box}' +
+  '.wbf-side{position:absolute;left:8px;width:var(--wbf-side,150px);margin:0}' +
+  'html.wbf-has-side body{padding-left:calc(var(--wbf-side,150px) + 20px)}' +
+  'html.wbf-has-side .wbf-top{margin-left:calc(-1 * (var(--wbf-side,150px) + 12px))}' +
+  'html[data-wbf-dial] img[data-wbf-pic]{animation:wbfLoad 2.4s steps(12) both;animation-delay:calc(var(--wbf-i,0) * .35s)}' +
+  'html[data-wbf-dither="websafe"] img[data-wbf-pic]{filter:url(#wbf-websafe);image-rendering:pixelated}' +
+  'html[data-wbf-dither="ansi"] img[data-wbf-pic]{filter:url(#wbf-ansi);image-rendering:pixelated}' +
+  'html[data-wbf-dither="gray"] img[data-wbf-pic]{filter:url(#wbf-gray);image-rendering:pixelated}' +
+  '.wbf-blink{animation:wbfBlink 1s steps(1) infinite}' +
+  'html.wbf-calm .wbf-blink,html.wbf-calm .wbf-marquee span,html.wbf-calm img[data-wbf-pic]{animation:none}' +
+  '.wbf-marquee{overflow:hidden;white-space:nowrap}' +
+  '.wbf-marquee span{display:inline-block;padding-left:100%;animation:wbfScroll 16s linear infinite}' +
+  '.wbf-splash{position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px;margin:0}' +
+  '.wbf-sparkle{position:fixed;pointer-events:none;z-index:2147483645;transition:transform .8s ease-in,opacity .8s ease-in}';
+
+// Dithering filters: add a little noise, then snap each colour channel to a few levels. Six levels
+// per channel is the 216-colour "web-safe" palette; two levels gives eight ANSI-ish colours.
+function levels(n) { var a = []; for (var i = 0; i < n; i++) a.push((i / (n - 1)).toFixed(3)); return a.join(' '); }
+function ditherFilter(id, n, amp, gray) {
+  var t = levels(n);
+  return '<filter id="' + id + '" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">' +
+    (gray ? '<feColorMatrix in="SourceGraphic" type="saturate" values="0" result="src"/>' : '<feOffset in="SourceGraphic" result="src"/>') +
+    '<feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="1" seed="7" result="n"/>' +
+    '<feComposite in="src" in2="n" operator="arithmetic" k1="0" k2="1" k3="' + amp + '" k4="' + (-amp / 2) + '" result="d"/>' +
+    '<feComponentTransfer in="d"><feFuncR type="discrete" tableValues="' + t + '"/><feFuncG type="discrete" tableValues="' + t + '"/><feFuncB type="discrete" tableValues="' + t + '"/><feFuncA type="discrete" tableValues="1 1"/></feComponentTransfer>' +
+    '</filter>';
+}
+var defs = el('div', 'wbf-keep');
+defs.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+defs.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">' +
+  ditherFilter('wbf-websafe', 6, 0.3, false) + ditherFilter('wbf-ansi', 2, 1.5, false) + ditherFilter('wbf-gray', 4, 0.45, true) + '</svg>';
+root.appendChild(defs);
+cleanups.push(function () { if (defs.parentNode) defs.parentNode.removeChild(defs); });
+
+var style = el('style');
+style.setAttribute('data-wbf', '1');
+(doc.head || root).appendChild(style);
+cleanups.push(function () { if (style.parentNode) style.parentNode.removeChild(style); });
+
+// ---- Era registry --------------------------------------------------------------------------------
+var ERAS = [], ERA = {};
+function era(def) { ERAS.push(def); ERA[def.id] = def; }
+var cur = null;                  // the era now showing
+var TOP = null, SIDE = null, FOOT = null;
+var origTitle = doc.title;
+var narrow = w.innerWidth < 640;
+
+function clearEra() {
+  eraCleanups.splice(0).forEach(function (f) { try { f(); } catch (e) {} });
+  [TOP, SIDE, FOOT].forEach(function (n) { if (n && n.parentNode) n.parentNode.removeChild(n); });
+  TOP = SIDE = FOOT = null;
+  Array.prototype.forEach.call(doc.querySelectorAll('.wbf-splash,.wbf-sparkle'), function (n) { n.parentNode.removeChild(n); });
+  root.classList.remove('wbf-has-side');
+  ['data-wbf-era', 'data-wbf-navhide', 'data-wbf-headhide', 'data-wbf-dial', 'data-wbf-dither'].forEach(function (a) { root.removeAttribute(a); });
+  root.style.removeProperty('--wbf-side');
+  doc.body.style.removeProperty('min-height');
+  doc.title = origTitle;
+}
+
+function setEra(id, first) {
+  var E = ERA[id] || ERA.geocities;
+  clearEra();
+  cur = E;
+  root.setAttribute('data-wbf-era', E.id);
+  if (E.id === 'now') {                                  // the present: the page exactly as it is
+    style.textContent = '';
+    if (bar) bar.update();
+    return;
+  }
+  var theme = E.theme ? E.theme() : null;
+  style.textContent = KEYFRAMES + '@layer wbftop,wbfera,wbfbase;' +
+    '@layer wbfbase{' + I(BASE) + '}' +
+    '@layer wbfera{' + I(E.css(theme)) + '}' +
+    '@layer wbftop{' + I(TOPCSS) + '}';
+
+  TOP = el('div', 'wbf-keep wbf-top');
+  SIDE = el('div', 'wbf-keep wbf-side');
+  FOOT = el('div', 'wbf-keep wbf-foot');
+  doc.body.insertBefore(TOP, doc.body.firstChild);
+  doc.body.appendChild(FOOT);
+  if (calm) root.classList.add('wbf-calm');
+  if (E.navhide && PAGE.nav.length) root.setAttribute('data-wbf-navhide', '1');
+  if (E.headhide) root.setAttribute('data-wbf-headhide', '1');
+  if (E.dialup && O.dialup !== false && !calm) root.setAttribute('data-wbf-dial', '1');
+  if (E.dither) root.setAttribute('data-wbf-dither', E.dither);
+  if (E.side) root.style.setProperty('--wbf-side', E.side + 'px');
+  try { E.build({ top: TOP, side: narrow ? TOP : SIDE, foot: FOOT, theme: theme }); } catch (e) { if (w.console) console.warn('Wayback Filter:', e); }
+  if (!narrow && SIDE.childNodes.length) {
+    doc.body.appendChild(SIDE);
+    root.classList.add('wbf-has-side');
+    SIDE.style.setProperty('top', (TOP.offsetHeight + 10) + 'px', 'important');
+    doc.body.style.setProperty('min-height', (TOP.offsetHeight + SIDE.offsetHeight + 60) + 'px', 'important');
+  }
+  doc.title = E.title ? E.title(origTitle) : origTitle;
+  if (E.sparkles && O.sparkles !== false && !calm) sparkleTrail();
+  if (snd.on) playMusic(E.tune || 'ambient');             // keep playing, in this era's style
+  if (first && E.splash && O.splash !== false && !O.auto) E.splash(theme);
+  if (bar) bar.update();
+  w.scrollTo(0, 0);
+}
+
+// ---- Things several eras share -------------------------------------------------------------------
+function sparkleTrail() {
+  var marks = ['\u2726', '\u2727', '\u2605', '\u2736', '\u272A'], colors = ['#ff0', '#0ff', '#f0f', '#fff', '#f90', '#6f6'], last = 0;
+  function move(e) {
+    var now = Date.now();
+    if (now - last < 40) return;
+    last = now;
+    var s = el('span', 'wbf-keep wbf-sparkle', pick(marks));
+    s.style.cssText = 'font-size:' + (10 + Math.random() * 12) + 'px;color:' + pick(colors) + ';left:' + (e.clientX + Math.random() * 10 - 5) + 'px;top:' + (e.clientY + Math.random() * 10 - 5) + 'px;opacity:1';
+    doc.body.appendChild(s);
+    w.requestAnimationFrame(function () { s.style.transform = 'translateY(24px) scale(.2)'; s.style.opacity = '0'; });
+    setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 900);
+  }
+  doc.addEventListener('mousemove', move, true);
+  eraCleanups.push(function () { doc.removeEventListener('mousemove', move, true); });
+}
+
+// A list of the page's own navigation links, for sidebars, tab bars and tag clouds.
+function navList(cls, max, wrap) {
+  if (!PAGE.nav.length) return null;
+  var box = el(wrap || 'ul', cls);
+  PAGE.nav.slice(0, max || 14).forEach(function (n) {
+    var a = el('a'); a.href = n.h; a.textContent = n.t;
+    if (wrap === 'div' || wrap === 'p') { box.appendChild(a); box.appendChild(doc.createTextNode(' ')); }
+    else { var li = el('li'); li.appendChild(a); box.appendChild(li); }
+  });
+  return box;
+}
+
+// Visitor counter that really counts: one per site, kept in local storage, on top of a made-up
+// head start so it never reads "3".
+var visits = null, visitWaiters = [];
+sget('count:' + host, 0, function (n) {
+  n = (parseInt(n, 10) || 0) + 1;
+  sset('count:' + host, n);
+  visits = 1000 + (hash(host) % 90000) + n;
+  visitWaiters.splice(0).forEach(function (f) { f(visits); });
+});
+function withVisits(f) { if (visits != null) f(visits); else visitWaiters.push(f); }
+function counter(digitCss, width) {
+  var box = el('span', 'wbf-counter');
+  withVisits(function (v) {
+    box.innerHTML = String(v).padStart(width || 6, '0').split('').map(function (d) { return '<span style="' + digitCss + '">' + d + '</span>'; }).join('');
+  });
+  return box;
+}
+
+// Guestbook: entries are saved on this computer only, per site.
+function guestbook(o) {
+  var box = el('div', 'wbf-gb');
+  box.innerHTML = '<div class="wbf-gb-title">' + esc(o.title) + '</div><div class="wbf-gb-list"></div>' +
+    '<form class="wbf-gb-form"><input type="text" maxlength="30" aria-label="Your name" placeholder="' + esc(o.name || 'Your name') + '"> ' +
+    '<input type="text" maxlength="140" size="28" aria-label="Your message" placeholder="' + esc(o.msg || 'Your message') + '"> <button type="submit">' + esc(o.button || 'Sign!') + '</button></form>' +
+    '<div class="wbf-gb-note">' + esc(o.note || 'Entries stay on this computer.') + '</div>';
+  var list = box.querySelector('.wbf-gb-list'), form = box.querySelector('form'), ins = form.querySelectorAll('input');
+  var mine = [];
+  function draw() {
+    list.textContent = '';
+    (o.seeds || []).concat(mine).slice(-8).forEach(function (en) {
+      var row = el('div', 'wbf-gb-row');
+      var who = el('b'); who.textContent = en.n + (o.sep || ': ');
+      var what = el('span'); what.textContent = en.m;
+      row.appendChild(who); row.appendChild(what);
+      list.appendChild(row);
+    });
+  }
+  sget('gb:' + host, [], function (arr) { mine = Array.isArray(arr) ? arr : []; draw(); });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var n = ins[0].value.trim() || 'Anonymous', m = ins[1].value.trim();
+    if (!m) return;
+    mine.push({ n: n.slice(0, 30), m: m.slice(0, 140), t: Date.now() });
+    mine = mine.slice(-50);
+    sset('gb:' + host, mine);
+    ins[1].value = '';
+    draw();
+  });
+  // keep typing here from setting off the page's keyboard shortcuts, or the era keys
+  ['keydown', 'keyup', 'keypress'].forEach(function (t) { box.addEventListener(t, function (e) { e.stopPropagation(); }); });
+  return box;
+}
+
+function tiled(inner, size) {
+  var s = '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '">' + inner + '</svg>';
+  return 'url("data:image/svg+xml,' + encodeURIComponent(s) + '")';
+}
+var RAINBOW = 'linear-gradient(90deg,#f00,#fa0,#ff0,#0c0,#09f,#60f,#f0f)';

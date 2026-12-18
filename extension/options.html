@@ -4,31 +4,51 @@
 <meta charset="utf-8">
 <title>Wayback Filter options</title>
 <style>
-  :root { --ink:#1b1b1f; --muted:#666; --line:#dcdce2; --bg:#fff; --accent:#c2007f; }
-  @media (prefers-color-scheme: dark) { :root { --ink:#eee; --muted:#aaa; --line:#444; --bg:#232327; --accent:#ff5cc0; } }
-  body { font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); margin:0; padding:16px 18px 20px; min-width:380px }
-  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:18px 0 8px }
+  :root { --ink:#1b1b1f; --muted:#62626b; --line:#dcdce2; --bg:#fff; --soft:#f3f3f6; --accent:#b8007a; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#eee; --muted:#aaa; --line:#444; --bg:#232327; --soft:#2d2d33; --accent:#ff6ac6; } }
+  * { box-sizing:border-box }
+  body { font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); margin:0; padding:16px 18px 20px; min-width:420px; max-width:560px }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:20px 0 4px }
   h2:first-child { margin-top:0 }
-  .themes { display:grid; grid-template-columns:repeat(4,1fr); gap:8px }
-  .themes button { font:inherit; font-size:12px; height:54px; border:2px solid var(--line); border-radius:6px; cursor:pointer; padding:4px; line-height:1.15 }
-  .themes button[aria-pressed=true] { border-color:var(--accent); outline:2px solid var(--accent) }
-  label.row { display:flex; gap:10px; align-items:flex-start; padding:6px 0; cursor:pointer }
+  p.hint { color:var(--muted); margin:0 0 8px; font-size:13px }
+  .eras { display:grid; grid-template-columns:repeat(4,1fr); gap:6px }
+  .eras button, .themes button { font:inherit; border:2px solid var(--line); border-radius:6px; cursor:pointer; background:var(--soft); color:var(--ink); padding:6px 4px; line-height:1.2 }
+  .eras button b { display:block; font:700 14px ui-monospace,Menlo,monospace }
+  .eras button span { font-size:11px; color:var(--muted) }
+  .eras button[aria-pressed=true], .themes button[aria-pressed=true] { border-color:var(--accent); outline:2px solid var(--accent) }
+  .themes { display:grid; grid-template-columns:repeat(4,1fr); gap:6px }
+  .themes button { font-size:12px; height:44px }
+  label.row { display:flex; gap:10px; align-items:flex-start; padding:5px 0; cursor:pointer }
   label.row input { margin-top:3px }
   label.row small { display:block; color:var(--muted) }
-  #status { color:var(--accent); min-height:1.4em; margin-top:8px }
+  .sites { list-style:none; margin:6px 0; padding:0; border:1px solid var(--line); border-radius:6px; max-height:150px; overflow:auto }
+  .sites li { display:flex; justify-content:space-between; align-items:center; padding:4px 8px; border-bottom:1px solid var(--line) }
+  .sites li:last-child { border-bottom:0 }
+  .sites button, .add button { font:inherit; font-size:12px; border:1px solid var(--line); border-radius:5px; background:var(--soft); color:var(--ink); cursor:pointer; padding:2px 8px }
+  .add { display:flex; gap:6px }
+  .add input { flex:1; font:inherit; padding:4px 8px; border:1px solid var(--line); border-radius:5px; background:var(--bg); color:var(--ink) }
+  #status { color:var(--accent); min-height:1.4em; margin-top:10px }
 </style>
 </head>
 <body>
-  <h2>Theme</h2>
+  <h2>Start in</h2>
+  <p class="hint">The era a page lands in. Change it any time from the dial on the page, or with the [ and ] keys.</p>
+  <div class="eras" id="eras"></div>
+
+  <h2>1999 theme</h2>
   <div class="themes" id="themes"></div>
 
   <h2>Extras</h2>
-  <label class="row"><input type="checkbox" id="splash"><span>"Click here to enter" splash screen</span></label>
-  <label class="row"><input type="checkbox" id="music"><span>MIDI music<small>Starts after your first click on the page.</small></span></label>
-  <label class="row"><input type="checkbox" id="sparkles"><span>Sparkle cursor trail</span></label>
+  <label class="row"><input type="checkbox" id="splash"><span>Entrance screens<small>"Click here to enter" in 1999, the modem dial-up in 1985.</small></span></label>
+  <label class="row"><input type="checkbox" id="music"><span>Offer music on the entrance screens<small>The dial's music button works either way.</small></span></label>
+  <label class="row"><input type="checkbox" id="dialup"><span>Pictures load slowly, top to bottom, in the dial-up eras</span></label>
+  <label class="row"><input type="checkbox" id="sparkles"><span>Sparkle cursor trail in 1999 and 2006</span></label>
 
   <h2>Live Wayback mode</h2>
-  <label class="row"><input type="checkbox" id="always"><span>Geocitify every page automatically<small>Chrome will ask for permission to change the sites you visit. Turn this off to hand that permission back. The button still switches a single page back to normal.</small></span></label>
+  <label class="row"><input type="checkbox" id="always"><span>Apply the filter to every page automatically<small>Chrome will ask for permission to change the sites you visit. Turning this off hands the permission back. Sign-in pages are always left alone.</small></span></label>
+  <p class="hint">Never in live mode on these sites (subdomains included):</p>
+  <ul class="sites" id="sites"></ul>
+  <form class="add" id="addsite"><input type="text" id="newsite" placeholder="example.com" aria-label="Site to leave alone"><button type="submit">Add</button></form>
 
   <div id="status" role="status"></div>
   <script src="options.js"></script>
