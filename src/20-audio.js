@@ -4,6 +4,8 @@
 var AC = w.AudioContext || w.webkitAudioContext;
 var snd = { ctx: null, timer: null, on: false, tune: null, step: 0 };
 var TUNES = {
+  // the Teletype: no music, just the machine printing (see clack)
+  teletype: { machine: true },
   // bouncy C-major arpeggios: the personal home page
   homepage: { ms: 190, wave: 'square', vol: 0.035, hat: false,
     lead: [72, 0, 76, 79, 84, 79, 76, 79, 77, 0, 81, 84, 89, 84, 81, 84, 79, 0, 83, 86, 91, 86, 83, 86, 84, 83, 79, 76, 72, 0, 0, 0],
@@ -54,6 +56,7 @@ function playMusic(id) {
   stopMusic();
   var T = TUNES[id] || TUNES.homepage;
   snd.tune = id; snd.on = true; snd.step = 0;
+  if (T.machine) return true;                           // a machine, not a tune: it makes its noise as it works
   snd.timer = setInterval(function () {
     var c = snd.ctx, t = c.currentTime + 0.02, i = snd.step++, sec = T.ms / 1000;
     var m = T.lead[i % T.lead.length];
@@ -62,6 +65,15 @@ function playMusic(id) {
     if (T.hat && i % 2 === 1) hiss(t, 0.04, T.vol * 0.9, 8000);
   }, T.ms);
   return true;
+}
+// One keystroke of a Teletype: the type bar striking, a thump from the carriage, and the bell.
+function clack(ch) {
+  if (!snd.on || snd.tune !== 'teletype' || !snd.ctx) return;
+  var t = snd.ctx.currentTime + 0.005;
+  if (ch === '\x07') { beep(1960, t, 1.2, 'sine', 0.05); beep(3920, t, 0.6, 'sine', 0.015); return; }
+  if (ch === '\n') { hiss(t, 0.18, 0.05, 900); beep(70, t, 0.2, 'triangle', 0.08); return; }
+  hiss(t, 0.03, ch === ' ' ? 0.02 : 0.07, 3500 + Math.random() * 1500);
+  beep(110 + Math.random() * 30, t, 0.05, 'triangle', 0.05);
 }
 // Dial tone, seven touch-tones, answer tone, then the carrier negotiation screech. All synthesized.
 function playModem() {

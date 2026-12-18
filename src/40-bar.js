@@ -98,7 +98,7 @@ function makeBar() {
       real.style.display = '';
       real.textContent = 'Real ' + E.year + ' \u2197';
       real.href = 'https://web.archive.org/web/' + E.year + '0615000000/' + here;
-    } else if (!E.future && E.id !== 'now' && /^https?:/.test(w.location.protocol)) {
+    } else if (E.year >= 1985 && !E.future && E.id !== 'now' && /^https?:/.test(w.location.protocol)) {
       real.style.display = '';
       real.textContent = 'Earliest capture \u2197';
       real.href = 'https://web.archive.org/web/19960101000000/' + here;

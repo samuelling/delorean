@@ -544,6 +544,8 @@ var ART = {
 var AC = w.AudioContext || w.webkitAudioContext;
 var snd = { ctx: null, timer: null, on: false, tune: null, step: 0 };
 var TUNES = {
+  // the Teletype: no music, just the machine printing (see clack)
+  teletype: { machine: true },
   // bouncy C-major arpeggios: the personal home page
   homepage: { ms: 190, wave: 'square', vol: 0.035, hat: false,
     lead: [72, 0, 76, 79, 84, 79, 76, 79, 77, 0, 81, 84, 89, 84, 81, 84, 79, 0, 83, 86, 91, 86, 83, 86, 84, 83, 79, 76, 72, 0, 0, 0],
@@ -594,6 +596,7 @@ function playMusic(id) {
   stopMusic();
   var T = TUNES[id] || TUNES.homepage;
   snd.tune = id; snd.on = true; snd.step = 0;
+  if (T.machine) return true;                           // a machine, not a tune: it makes its noise as it works
   snd.timer = setInterval(function () {
     var c = snd.ctx, t = c.currentTime + 0.02, i = snd.step++, sec = T.ms / 1000;
     var m = T.lead[i % T.lead.length];
@@ -602,6 +605,15 @@ function playMusic(id) {
     if (T.hat && i % 2 === 1) hiss(t, 0.04, T.vol * 0.9, 8000);
   }, T.ms);
   return true;
+}
+// One keystroke of a Teletype: the type bar striking, a thump from the carriage, and the bell.
+function clack(ch) {
+  if (!snd.on || snd.tune !== 'teletype' || !snd.ctx) return;
+  var t = snd.ctx.currentTime + 0.005;
+  if (ch === '\x07') { beep(1960, t, 1.2, 'sine', 0.05); beep(3920, t, 0.6, 'sine', 0.015); return; }
+  if (ch === '\n') { hiss(t, 0.18, 0.05, 900); beep(70, t, 0.2, 'triangle', 0.08); return; }
+  hiss(t, 0.03, ch === ' ' ? 0.02 : 0.07, 3500 + Math.random() * 1500);
+  beep(110 + Math.random() * 30, t, 0.05, 'triangle', 0.05);
 }
 // Dial tone, seven touch-tones, answer tone, then the carrier negotiation screech. All synthesized.
 function playModem() {
@@ -704,6 +716,7 @@ var TOPCSS =
   'html[data-wbf-dither="websafe"] img[data-wbf-pic]{filter:url(#wbf-websafe);image-rendering:pixelated}' +
   'html[data-wbf-dither="ansi"] img[data-wbf-pic]{filter:url(#wbf-ansi);image-rendering:pixelated}' +
   'html[data-wbf-dither="gray"] img[data-wbf-pic]{filter:url(#wbf-gray);image-rendering:pixelated}' +
+  'html[data-wbf-dither="plato"] img[data-wbf-pic]{filter:url(#wbf-plato);image-rendering:pixelated}' +
   '.wbf-blink{animation:wbfBlink 1s steps(1) infinite}' +
   'html.wbf-calm .wbf-blink,html.wbf-calm .wbf-marquee span,html.wbf-calm img[data-wbf-pic]{animation:none}' +
   '.wbf-marquee{overflow:hidden;white-space:nowrap}' +
@@ -726,7 +739,12 @@ function ditherFilter(id, n, amp, gray) {
 var defs = el('div', 'wbf-keep');
 defs.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
 defs.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">' +
-  ditherFilter('wbf-websafe', 6, 0.3, false) + ditherFilter('wbf-ansi', 2, 1.5, false) + ditherFilter('wbf-gray', 4, 0.45, true) + '</svg>';
+  ditherFilter('wbf-websafe', 6, 0.3, false) + ditherFilter('wbf-ansi', 2, 1.5, false) + ditherFilter('wbf-gray', 4, 0.45, true) +
+  // a plasma panel: one colour, on or off
+  '<filter id="wbf-plato" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0" result="g"/>' +
+  '<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="3" result="n"/><feComposite in="g" in2="n" operator="arithmetic" k1="0" k2="1" k3="0.9" k4="-0.45" result="d"/>' +
+  '<feComponentTransfer in="d" result="b"><feFuncR type="discrete" tableValues="0 1"/><feFuncG type="discrete" tableValues="0 1"/><feFuncB type="discrete" tableValues="0 1"/></feComponentTransfer>' +
+  '<feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0.55 0 0 0 0  0.1 0 0 0 0  0 0 0 0 1"/></filter>' + '</svg>';
 root.appendChild(defs);
 cleanups.push(function () { if (defs.parentNode) defs.parentNode.removeChild(defs); });
 
@@ -813,6 +831,15 @@ function applyStyle(E, S, first) {
   if (wait && wait.parentNode) wait.parentNode.removeChild(wait);
   if (E.id === 'now') {                                  // the present: the page exactly as it is
     style.textContent = '';
+    if (bar) bar.update();
+    return;
+  }
+  if (prop('raw')) {                                     // the page as it is, with things laid over it
+    style.textContent = KEYFRAMES + '@layer wbftop{' + I(prop('css').call(S)) + '}';
+    TOP = el('div', 'wbf-keep wbf-top'); SIDE = el('div', 'wbf-keep wbf-side'); FOOT = el('div', 'wbf-keep wbf-foot');
+    try { prop('build').call(S, { top: TOP, side: SIDE, foot: FOOT }); } catch (e) { if (w.console) console.warn('Delorean:', e); }
+    var rt = prop('title'); doc.title = rt ? rt.call(S, origTitle) : origTitle;
+    if (snd.on) { if (E.year < 1993) stopMusic(); else playMusic(prop('tune') || 'ambient'); }
     if (bar) bar.update();
     return;
   }
@@ -1056,7 +1083,7 @@ function makeBar() {
       real.style.display = '';
       real.textContent = 'Real ' + E.year + ' \u2197';
       real.href = 'https://web.archive.org/web/' + E.year + '0615000000/' + here;
-    } else if (!E.future && E.id !== 'now' && /^https?:/.test(w.location.protocol)) {
+    } else if (E.year >= 1985 && !E.future && E.id !== 'now' && /^https?:/.test(w.location.protocol)) {
       real.style.display = '';
       real.textContent = 'Earliest capture \u2197';
       real.href = 'https://web.archive.org/web/19960101000000/' + here;
@@ -1087,7 +1114,367 @@ function splashScreen(cssText, html) {
 function every(ms, f) { var t = setInterval(f, ms); eraCleanups.push(function () { clearInterval(t); }); return t; }
 function rule(n, ch) { return new Array(n + 1).join(ch); }
 
-// ===== 51-era-1985.js =====
+// ===== 51-era-1934.js =====
+// ---- 1934 to 1945: the web before computers. ------------------------------------------------------
+// Two attempts to link the world's knowledge with paper and film. In 1934 Paul Otlet's Mundaneum in
+// Brussels kept a universal card index and answered questions by post. In 1945 Vannevar Bush
+// imagined the Memex, a desk of microfilm in which a reader could tie documents together into trails.
+
+// Universal Decimal Classification, the scheme Otlet's index used, roughly by kind of page.
+var UDC = { news: '070', reference: '030', code: '004', shop: '658.8', social: '316', media: '791', personal: '929', corporate: '658', app: '004.4', general: '0' };
+function udc() { return UDC[PAGE.kind] || '0'; }
+
+era({
+  id: 'archive', year: 1934, label: '1934', name: 'Before computers', tune: null, navhide: true, headhide: true, noembed: true,
+  styles: [
+    // The card index: every paragraph is a card, every heading a divider, the site a drawer.
+    { id: 'cards', name: 'Card index (1934)', fits: ['reference', 'news', 'personal', 'general'], dither: 'gray',
+      title: function () { return 'R\u00e9pertoire \u2014 ' + PAGE.site + ' \u2014 ' + udc(); },
+      css: function () {
+        var wood = 'repeating-linear-gradient(90deg,#6b4423 0 3px,#744a26 3px 9px,#6a4322 9px 11px,#7a4f29 11px 22px)';
+        return 'html{background:#5a381c ' + wood + '}' +
+          'body{background:transparent;color:#2b2620;font-family:"American Typewriter","Courier Prime","Courier New",Courier,monospace;font-size:15px;line-height:24px;max-width:700px;padding:0 20px 90px;counter-reset:wbfcard}' +
+          ':is(p,blockquote,figure,table,pre,li:not(li li)):not([data-wbf-strip] *),h1,h2,h3{position:relative;background:#fbf6e4 repeating-linear-gradient(transparent 0 23px,#c7d6e6 23px 24px);background-position:0 6px;border:1px solid #d6caa8;' +
+            'box-shadow:0 2px 3px rgba(0,0,0,.35);padding:34px 22px 16px;margin:12px 0;list-style:none;counter-increment:wbfcard}' +
+          ':is(p,blockquote,figure,table,pre,li:not(li li)):not([data-wbf-strip] *)::before{content:"' + udc() + ' \\00B7  " counter(wbfcard);position:absolute;left:22px;top:7px;font-size:11px;color:#a23b2a;letter-spacing:1px}' +
+          ':is(p,blockquote,figure,table,pre,li:not(li li)):not([data-wbf-strip] *)::after{content:"";position:absolute;left:50%;bottom:6px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#5a381c;box-shadow:inset 0 1px 2px #000}' +
+          ':is(p,blockquote,figure,table,pre,li:not(li li)):not([data-wbf-strip] *){border-top:4px solid #fbf6e4;box-shadow:0 2px 3px rgba(0,0,0,.35),inset 0 26px 0 -24px #d66}' +
+          'h1,h2,h3{background:#e2cf98;border-color:#bfa86c;font-weight:bold;text-transform:uppercase;letter-spacing:2px;font-size:16px;line-height:24px;padding:16px 22px 12px;margin:30px 0 10px;border-radius:0 12px 0 0}' +
+          'h1::before,h2::before,h3::before{content:"DIVIDER " counter(wbfcard);position:absolute;right:16px;top:-14px;background:#e2cf98;border:1px solid #bfa86c;border-bottom:0;border-radius:6px 6px 0 0;padding:0 10px;font-size:10px;letter-spacing:1px;line-height:14px}' +
+          'h4,h5,h6{font-size:15px;text-decoration:underline}' +
+          'a:link,a:visited,a:link *,a:visited *{color:#1b3a6b;text-decoration:underline;text-decoration-style:dotted}a:hover{background:#f2e49b}' +
+          'img[data-wbf-pic]{max-width:min(100%,300px);border:10px solid #f4efe0;box-shadow:0 2px 4px rgba(0,0,0,.4);transform:rotate(-1.2deg);margin:16px auto;background:#f4efe0;filter:url(#wbf-gray) sepia(.55) contrast(1.1)}' +
+          'img:not([data-wbf-pic]),svg,iframe,video{display:none}' +
+          'button,input[type=submit],input[type=button]{background:#e2cf98;color:#2b2620;border:1px solid #8a7240;font:13px "Courier New",monospace;padding:2px 10px}' +
+          'input,textarea,select{background:#fbf6e4;color:#2b2620;border:1px solid #8a7240;font:13px "Courier New",monospace}' +
+          'td,th{border-bottom:1px solid #d6caa8}hr{border:0;height:0;margin:20px 0;background:none}' +
+          '.wbf-top{padding:30px 0 6px}.wbf-drawer{background:#7a4f29 linear-gradient(#8a5a30,#6b4423);border:2px solid #4a2c14;border-radius:4px;padding:22px;text-align:center;box-shadow:inset 0 2px 0 rgba(255,255,255,.15),0 4px 10px rgba(0,0,0,.5)}' +
+          '.wbf-plate{display:inline-block;background:linear-gradient(#e9cf7a,#b8932f);border:2px solid #7d6220;border-radius:3px;padding:6px 18px;box-shadow:inset 0 1px 0 #fff4c4,0 2px 3px rgba(0,0,0,.5);font:bold 13px Georgia,serif;letter-spacing:2px;color:#3a2a08;text-transform:uppercase}' +
+          '.wbf-plate i{display:block;font:12px "Courier New",monospace;font-style:normal;letter-spacing:1px;margin-top:2px}' +
+          '.wbf-pull{width:70px;height:16px;margin:14px auto 0;border-radius:0 0 30px 30px;background:linear-gradient(#e9cf7a,#8a6c22);box-shadow:0 3px 4px rgba(0,0,0,.5)}' +
+          '.wbf-ask{background:#f6efd6;border:1px solid #bfa86c;margin:16px 0 0;padding:14px 18px;font-size:14px;box-shadow:0 2px 3px rgba(0,0,0,.35)}' +
+          '.wbf-ask b{display:block;font:bold 12px Georgia,serif;letter-spacing:3px;text-transform:uppercase;margin-bottom:6px}.wbf-ask input[type=text]{width:60%}.wbf-ask p{all:unset;display:block;margin-top:8px;color:#8a3b2a}' +
+          '.wbf-foot{color:#e9d9b8;font-size:12px;line-height:18px;margin-top:40px;text-align:center}';
+      },
+      build: function (T) {
+        T.top.appendChild(el('div', 'wbf-drawer', '<div class="wbf-plate">' + esc(PAGE.site) + '<i>U.D.C. ' + esc(udc()) + ' \u00b7 ' + num(PAGE.words) + ' words on cards</i></div><div class="wbf-pull"></div>'));
+        var ask = quiet(el('form', 'wbf-ask', '<b>Enquiries by post or telegram</b>Your question: <input type="text" aria-label="Your question"> <button type="submit">Send by telegram</button><p></p>'));
+        ask.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var q = ask.querySelector('input').value.trim(), out = ask.querySelector('p');
+          if (!q) return;
+          var hits = 0, low = q.toLowerCase();
+          Array.prototype.forEach.call(doc.querySelectorAll('p,li,h1,h2,h3'), function (n) { if (!n.closest('.wbf-keep') && (n.textContent || '').toLowerCase().indexOf(low) >= 0) hits++; });
+          out.textContent = 'TELEGRAM RECEIVED STOP ' + hits + ' CARDS FOUND STOP COPIES WILL BE POSTED TO YOU IN SIX TO EIGHT WEEKS STOP';
+          if (hits && w.find) w.find(q);
+        });
+        T.top.appendChild(ask);
+        T.foot.innerHTML = 'R\u00e9pertoire Bibliographique Universel \u00b7 Brussels \u00b7 ' + dateIn(1934) + '<br>Paul Otlet and Henri La Fontaine\u2019s card index answered questions by post. This drawer was filed from ' + esc(PAGE.host) + '.';
+      } },
+
+    // The Memex: the page on lit microfilm, a trail of what it links to, levers to move through it.
+    { id: 'memex', name: 'Memex desk (1945)', fits: ['code', 'media', 'app', 'shop', 'social', 'corporate'], side: 210, sideRight: true, frame: true,
+      title: function () { return 'MEMEX \u00b7 ' + PAGE.site; },
+      css: function () {
+        return 'html{background:#2a1d12 radial-gradient(120% 80% at 50% 0%,#5a4330,#2a1d12 70%);background-attachment:fixed}' +
+          'body{background:#e9d39a radial-gradient(ellipse at 50% 40%,#fbedc2 0%,#e7cf93 55%,#bf9d5a 100%);color:#2e2010;font-family:"Times New Roman",Times,serif;font-size:16px;line-height:1.45;max-width:980px;padding:24px 34px 80px;margin:26px auto 90px;' +
+            'border:18px solid #3a2a1a;border-radius:10px;box-shadow:inset 0 0 0 2px #8a6a3a,inset 0 0 80px rgba(80,40,0,.45),0 12px 40px rgba(0,0,0,.7);counter-reset:wbfframe}' +
+          'body>*:not(.wbf-keep){filter:sepia(.55) contrast(1.08)}' +
+          'h1,h2,h3{font-family:"Times New Roman",serif;color:#2e2010;counter-increment:wbfframe;border-top:1px solid rgba(46,32,16,.35);padding-top:8px}' +
+          'h1::before,h2::before,h3::before{content:"FRAME " counter(wbfframe) "  \\00B7  ";font:11px "Courier New",monospace;letter-spacing:2px;color:#7a5a2a;vertical-align:middle}' +
+          'h1{font-size:28px}h2{font-size:22px}h3{font-size:18px}' +
+          'a:link,a:visited,a:link *,a:visited *{color:#5a2a08;text-decoration:underline}a:hover{background:rgba(90,42,8,.15)}' +
+          'img[data-wbf-pic]{max-width:min(100%,360px);filter:grayscale(1) sepia(.8) contrast(1.15) brightness(.95);border:1px solid #7a5a2a;margin:12px auto}' +
+          'svg,iframe,video{display:none}hr{border:0;border-top:1px dashed #7a5a2a;height:0;margin:16px 0;background:none}' +
+          'button,input[type=submit],input[type=button]{background:#3a2a1a;color:#e9d39a;border:2px outset #6a5030;font:12px "Courier New",monospace;padding:3px 10px}' +
+          'input,textarea,select{background:#fbedc2;color:#2e2010;border:1px solid #7a5a2a;font:13px "Times New Roman",serif}' +
+          '.wbf-top{margin:-24px -34px 18px;padding:12px 34px;background:#3a2a1a;color:#d8b86a;display:flex;justify-content:space-between;align-items:center;font:11px "Courier New",monospace;letter-spacing:2px;text-transform:uppercase}' +
+          '.wbf-top b{font:bold 15px Georgia,serif;letter-spacing:6px;color:#f0d48a}' +
+          '.wbf-side{position:fixed;top:60px;right:16px;width:210px;max-height:calc(100vh - 140px);overflow:auto;background:#3a2a1a;color:#d8b86a;border:3px solid #5a4330;border-radius:6px;padding:12px;font:11px/1.5 "Courier New",monospace;box-shadow:0 6px 20px rgba(0,0,0,.6)}' +
+          '.wbf-side h6{font:bold 12px Georgia,serif;letter-spacing:4px;color:#f0d48a;margin:0 0 8px}.wbf-side ol{margin:0;padding:0;list-style:none}' +
+          '.wbf-side li{margin:0 0 7px;padding-left:10px;border-left:2px solid #8a6a3a}.wbf-side li b{color:#f0d48a;font-weight:normal}.wbf-side a:link,.wbf-side a:visited{color:#e9d39a;text-decoration:none}.wbf-side a:hover{text-decoration:underline}' +
+          '.wbf-levers{display:flex;gap:8px;margin:10px 0 0}.wbf-levers button{flex:1}' +
+          '.wbf-foot{margin:40px -34px -80px;padding:14px 34px;background:#3a2a1a;color:#d8b86a;font:11px/1.6 "Courier New",monospace}';
+      },
+      build: function (T) {
+        T.top.innerHTML = '<span>Projection position 1</span><b>MEMEX</b><span>Reel ' + (hash(host) % 900 + 100) + ' \u00b7 ' + esc(PAGE.host) + '</span>';
+        var trail = el('div', '', '<h6>TRAIL</h6>'), ol = el('ol');
+        var letters = (PAGE.site.replace(/[^A-Za-z]/g, '').toUpperCase() + 'XXX').slice(0, 3);
+        (PAGE.heads.length ? PAGE.heads : PAGE.nav.map(function (n) { return { t: n.t, h: n.h }; })).slice(0, 14).forEach(function (h, i) {
+          var li = el('li'), a = el(h.h ? 'a' : 'span'); if (h.h) a.href = h.h; a.textContent = clip(h.t, 70);
+          li.appendChild(el('b', '', letters + '-' + (i + 1) + '  ')); li.appendChild(a); ol.appendChild(li);
+        });
+        trail.appendChild(ol); T.side.appendChild(trail);
+        var lev = el('div', 'wbf-levers');
+        [['\u25B2 Lever', -1], ['Lever \u25BC', 1]].forEach(function (b) {
+          var x = el('button', '', b[0]); x.type = 'button';
+          x.addEventListener('click', function () { w.scrollBy({ top: b[1] * w.innerHeight * 0.85, behavior: calm ? 'auto' : 'smooth' }); });
+          lev.appendChild(x);
+        });
+        T.side.appendChild(lev);
+        T.foot.innerHTML = 'After Vannevar Bush, \u201cAs We May Think\u201d (1945): a desk that stores a reader\u2019s books on microfilm, and lets him tie any two items together into a trail. This trail was made from the headings of ' + esc(PAGE.host) + '.';
+      } }
+  ]
+});
+
+// ===== 52-era-1969.js =====
+// ---- 1969: the ARPANET. There is no screen; the page comes out of a printer. -------------------------
+// On 29 October 1969 the first message between two ARPANET hosts was "LOGIN", and the receiving
+// machine crashed after "LO". Terminals were Teletypes printing ten characters a second onto a roll of
+// paper, in capitals only. Later in the decade big jobs came off line printers onto green-bar paper.
+
+// The page's words in reading order: headings and paragraphs, as plain capitals.
+function readingOrder(max) {
+  var out = [], seenT = {};
+  Array.prototype.forEach.call(doc.querySelectorAll('h1,h2,h3,[data-wbf-h],p,li'), function (n) {
+    if (out.length >= max) return;
+    if (n.closest('.wbf-keep,[data-wbf-hide],[data-wbf-none],nav,footer,[data-wbf-head],[data-wbf-nav],button,label')) return;
+    if (/^LI$/.test(n.tagName) && n.querySelector('p,h1,h2,h3')) return;
+    var head = /^H[1-3]$/.test(n.tagName) || n.hasAttribute('data-wbf-h');
+    if (!head && n.parentNode && n.parentNode.closest && n.parentNode.closest('p,li')) return;
+    var t = clip(n.innerText || n.textContent || '', head ? 140 : 600);
+    if (t.length < (head ? 6 : 30) || seenT[t]) return;
+    seenT[t] = 1;
+    var a = head ? (n.closest('a[href]') || n.querySelector('a[href]')) : null;
+    out.push({ t: t.toUpperCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\u2026/g, '...').replace(/[^\x20-\x5f]/g, ''), head: head, h: a ? a.href : '' });
+  });
+  return out;
+}
+function wrapCols(t, cols) {
+  var words = t.split(/\s+/), lines = [], line = '';
+  words.forEach(function (wd) { if ((line + ' ' + wd).trim().length > cols && line) { lines.push(line); line = wd; } else line = (line + ' ' + wd).trim(); });
+  if (line) lines.push(line);
+  return lines;
+}
+
+era({
+  id: 'teletype', year: 1969, label: '1969', name: 'The page by wire', tune: 'teletype', navhide: true, headhide: true, noembed: true,
+  styles: [
+    // The Teletype: the page types itself out, ten characters a second, onto a paper roll.
+    { id: 'tty', name: 'Teletype printout', fits: ['news', 'reference', 'personal', 'social', 'general'], pageoff: true,
+      title: function () { return 'TTY1: ' + PAGE.host.toUpperCase(); },
+      css: function () {
+        return 'html{background:#5d5a52 linear-gradient(#6b675e,#4a4740);background-attachment:fixed}' +
+          'body{background:transparent;max-width:none;padding:0 0 120px}' +
+          '.wbf-top{max-width:760px;margin:0 auto}' +
+          '.wbf-roll{background:#f3edcf linear-gradient(90deg,rgba(0,0,0,.06),transparent 6%,transparent 94%,rgba(0,0,0,.06));min-height:70vh;padding:40px 46px 60px;box-shadow:0 0 18px rgba(0,0,0,.5);position:relative}' +
+          '.wbf-roll::before{content:"";position:absolute;left:0;right:0;top:0;height:18px;background:repeating-linear-gradient(90deg,transparent 0 10px,rgba(0,0,0,.05) 10px 11px)}' +
+          '.wbf-paper{margin:0;white-space:pre-wrap;font:16px/22px "Courier Prime","Courier New",Courier,monospace;color:#1d1b19;letter-spacing:.5px;text-shadow:0 0 1px rgba(0,0,0,.45);overflow-wrap:anywhere}' +
+          '.wbf-paper a:link,.wbf-paper a:visited{color:#1d1b19;text-decoration:underline}.wbf-paper .wbf-dim{color:#6a645a}' +
+          '.wbf-head{display:inline-block;width:10px;height:18px;background:#1d1b19;vertical-align:-3px;animation:wbfCursor .6s steps(1) infinite}' +
+          '.wbf-ctl{position:sticky;top:0;z-index:3;display:flex;gap:8px;align-items:center;justify-content:center;background:#3b3934;color:#d9d3bd;padding:8px;font:12px "Courier New",monospace;letter-spacing:1px}' +
+          '.wbf-ctl button{background:#d9d3bd;color:#1d1b19;border:0;border-radius:3px;padding:4px 10px;font:bold 12px "Courier New",monospace;cursor:pointer}.wbf-ctl button[aria-pressed=true]{background:#f2b84b}' +
+          '.wbf-human{background:#d9d3bd;color:#1d1b19;border:0;border-radius:3px;padding:4px 10px;font:bold 12px "Courier New",monospace;cursor:pointer}' +
+          'html[data-wbf-human] body{max-width:760px;padding:0 20px 120px;background:#f3edcf;font:15px/22px "Courier New",monospace;color:#1d1b19;text-transform:uppercase}' +
+          '.wbf-foot{max-width:760px;margin:20px auto 0;color:#d9d3bd;font:12px/1.5 "Courier New",monospace;text-align:center}';
+      },
+      build: function (T) {
+        var ctl = el('div', 'wbf-ctl', '<span>110 BAUD \u00b7 ASR-33</span>');
+        var roll = el('div', 'wbf-roll'), paper = el('pre', 'wbf-paper'), headEl = el('span', 'wbf-head');
+        roll.appendChild(paper); paper.appendChild(headEl);
+        T.top.appendChild(ctl); T.top.appendChild(roll);
+        // What gets printed: a log-in (the first one failed), then the page, then its links.
+        var d = new Date(), hhmm = two(d.getHours()) + two(d.getMinutes());
+        var job = [
+          { t: 'LO' }, { t: '\n\n*** HOST NOT RESPONDING ***\n\n', dim: true, pause: 1800 },
+          { t: 'LOGIN GUEST\n' }, { t: 'CONNECTED TO ' + PAGE.host.toUpperCase() + ' VIA IMP 4  ' + hhmm + '  ' + (d.getMonth() + 1) + '/' + d.getDate() + '/69\n', dim: true },
+          { t: 'READY\n\n' }, { t: 'TYPE ' + PAGE.site.toUpperCase().replace(/[^A-Z0-9]+/g, '.').replace(/^\.|\.$/g, '').slice(0, 20) + '.TXT\n\n' }
+        ];
+        readingOrder(48).forEach(function (b) {
+          var lines = wrapCols(b.t, 64);
+          if (b.head) job.push({ t: '\x07' + lines.join('\n') + '\n', h: b.h, under: true });
+          else job.push({ t: lines.join('\n') + '\n\n' });
+        });
+        var links = PAGE.nav.slice(0, 10);
+        if (links.length) { job.push({ t: '\nSEE ALSO:\n', dim: true }); links.forEach(function (n, i) { job.push({ t: '  ' + (i + 1) + '. ' + n.t.toUpperCase().replace(/[^\x20-\x5f]/g, '') + '\n', h: n.h }); }); }
+        job.push({ t: '\nEND OF FILE\n\x07READY\n' });
+        // The printing.
+        var at = 0, pos = 0, target = null, rate = calm ? 0 : 10, timer = null, waitUntil = 0;
+        function nextTarget() {
+          var b = job[at];
+          if (b.h) { target = el('a'); target.href = b.h; }
+          else target = el('span', b.dim ? 'wbf-dim' : '');
+          paper.insertBefore(target, headEl);
+        }
+        function strike() {
+          if (at >= job.length) { stop(); headEl.remove(); return false; }
+          if (Date.now() < waitUntil) return true;
+          if (!target) nextTarget();
+          var b = job[at], ch = b.t.charAt(pos++);
+          if (ch !== '\x07') target.appendChild(doc.createTextNode(ch));
+          clack(ch);
+          if (pos >= b.t.length) {
+            at++; pos = 0; target = null;
+            if (b.pause) waitUntil = Date.now() + (rate ? b.pause : 0);
+          }
+          return true;
+        }
+        function follow() { var r = headEl.getBoundingClientRect(); if (r.bottom > w.innerHeight - 140 && r.bottom < w.innerHeight + 200) w.scrollBy(0, r.bottom - w.innerHeight + 160); }
+        function stop() { if (timer) clearInterval(timer); timer = null; }
+        function go() {
+          stop();
+          if (!rate) { while (strike()) {} return; }
+          var per = Math.max(1, Math.round(rate / 50));
+          timer = setInterval(function () { for (var k = 0; k < per; k++) if (!strike()) return; follow(); }, 1000 / Math.min(rate, 50));
+        }
+        eraCleanups.push(stop);
+        [['10 CPS', 10], ['100 CPS', 100], ['ALL AT ONCE', 0]].forEach(function (o) {
+          var b = el('button', '', o[0]); b.type = 'button'; b.setAttribute('aria-pressed', String(o[1] === rate));
+          b.addEventListener('click', function () { rate = o[1]; Array.prototype.forEach.call(ctl.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x === b)); }); go(); });
+          ctl.appendChild(b);
+        });
+        ctl.appendChild(humanToggle('SHOW THE PAGE', 'BACK TO THE ROLL'));
+        go();
+        T.foot.innerHTML = 'Press \u266A on the dial to hear the machine. Ten characters a second was the real speed: a full news page took about a quarter of an hour.';
+      } },
+
+    // The line printer: the whole page at once, in capitals, on striped fanfold paper with a banner page.
+    { id: 'greenbar', name: 'Line-printer listing', fits: ['code', 'app', 'shop', 'corporate', 'media'],
+      title: function () { return PAGE.host.toUpperCase() + '.LST'; },
+      css: function () {
+        var holes = 'radial-gradient(circle at 15px 12px,#c9c6bd 5px,transparent 5.5px)';
+        return 'html{background:#c9c6bd}' +
+          'body{max-width:900px;padding:0 58px 60px;margin:20px auto 80px;color:#202020;font:13px/18px "Courier New",Courier,monospace;text-transform:uppercase;letter-spacing:.3px;' +
+            'background:' + holes + ' left top/30px 24px repeat-y,' + holes + ' right top/30px 24px repeat-y,' +
+            'linear-gradient(90deg,transparent 30px,#b9b6ac 30px 31px,transparent 31px calc(100% - 31px),#b9b6ac calc(100% - 31px) calc(100% - 30px),transparent calc(100% - 30px)),' +
+            'repeating-linear-gradient(#fbfbf6 0 54px,#d8ecd3 54px 108px);box-shadow:0 3px 10px rgba(0,0,0,.3)}' +
+          'h1,h2,h3,h4,h5,h6{font:inherit;font-weight:normal;text-shadow:.6px 0 0 #202020,1.2px 0 0 #202020;margin:18px 0}' +
+          'h1::before,h2::before{content:"****  ";}h1::after,h2::after{content:"  ****"}' +
+          'p,ul,ol,blockquote,table,figure{margin:18px 0}li{margin:0}ul{list-style:none;padding-left:4ch}li::before{content:"- "}' +
+          'a:link,a:visited,a:link *,a:visited *{color:#202020;text-decoration:none}' +
+          'img,svg,iframe,video,canvas:not(.wbf-sprite){display:none}' +
+          'table{border:0}td,th{border:0;padding:0 2ch 0 0}hr{border:0;height:18px;margin:0;background:none}hr::before{content:"------------------------------------------------------------"}' +
+          'button,input,select,textarea{background:transparent;color:#202020;border:1px solid #202020;font:inherit;text-transform:uppercase}' +
+          'pre,code{font:inherit;background:none}' +
+          '.wbf-banner{white-space:pre;font:7px/7px "Courier New",monospace;letter-spacing:0;margin:18px 0;overflow:hidden;text-shadow:none}' +
+          '.wbf-job{white-space:pre;margin:18px 0}.wbf-foot{white-space:pre;margin-top:36px}';
+      },
+      build: function (T) {
+        // The banner page: the job's name in big letters made of letters.
+        var word = PAGE.site.toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim().slice(0, 12) || 'LISTING';
+        var cv = doc.createElement('canvas'), g = cv.getContext('2d'), Wd = word.length * 9 + 4, Hd = 11;
+        cv.width = Wd; cv.height = Hd;
+        g.fillStyle = '#fff'; g.fillRect(0, 0, Wd, Hd); g.fillStyle = '#000'; g.font = 'bold 11px "Courier New",monospace'; g.textBaseline = 'top'; g.fillText(word, 2, 0);
+        var px = g.getImageData(0, 0, Wd, Hd).data, art = '';
+        for (var y = 0; y < Hd; y++) { var row = ''; for (var x = 0; x < Wd; x++) { var on = px[(y * Wd + x) * 4] < 128; row += on ? word.charAt(Math.floor((x - 2) / 9)) || 'X' : ' '; } art += row.replace(/\s+$/, '') + '\n'; }
+        var b = el('div', 'wbf-banner'); b.textContent = art.replace(/^\n+|\n+$/g, ''); b.style.setProperty('font-size', Math.max(5, Math.min(12, 820 / Wd)) + 'px', 'important'); b.style.setProperty('line-height', Math.max(5, Math.min(12, 820 / Wd)) + 'px', 'important');
+        T.top.appendChild(b);
+        var d = new Date();
+        var job = el('div', 'wbf-job'); job.textContent = 'JOB ' + (1000 + hash(host) % 9000) + '   USER GUEST   QUEUE PRINT   ' + PAGE.host.toUpperCase() + '\nSTARTED ' + two(d.getHours()) + ':' + two(d.getMinutes()) + '   ' + num(PAGE.words) + ' WORDS   ' + Math.max(1, Math.round(PAGE.words / 400)) + ' PAGES';
+        T.top.appendChild(job);
+        T.foot.textContent = '*** END OF LISTING ***   ' + num(PAGE.words) + ' WORDS   ' + num(PAGE.links) + ' REFERENCES\n*** PLEASE TEAR AT PERFORATION ***';
+      } }
+  ]
+});
+
+// ===== 53-era-1973.js =====
+// ---- 1973: PLATO. A university teaching network whose users invented online community. -------------
+// PLATO IV terminals had an orange plasma panel, 512 by 512 dots, with a touch screen divided into a
+// 16 by 16 grid. Lessons were paged with NEXT and BACK keys; the Notes files were the first message
+// boards and Talkomatic the first chat rooms. Everything glowed one colour, on black.
+
+function platoCss() {
+  var o = '#ff9a2e', grid = 'linear-gradient(rgba(255,140,30,.045) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(255,140,30,.045) 1px,transparent 1px) 0 0/48px 48px';
+  return 'html{background:#2b241c linear-gradient(#3a3026,#1e1913);background-attachment:fixed}' +
+    'body{background:#050200;background-image:' + grid + ';color:' + o + ';font-family:"Lucida Console",Monaco,"Courier New",monospace;font-size:16px;line-height:24px;max-width:768px;min-height:100vh;padding:20px 32px 150px;margin:0 auto;' +
+      'border-left:22px solid #b9aa8e;border-right:22px solid #b9aa8e;box-shadow:inset 0 0 90px rgba(255,110,0,.12),0 0 0 3px #7a6c55;text-shadow:0 0 5px rgba(255,130,20,.75),0 0 1px #ffb35c;cursor:crosshair}' +
+    'h1,h2,h3{font-family:inherit;font-weight:normal;color:#ffc27a;text-align:center;letter-spacing:4px;margin:24px 0}h1{font-size:28px;line-height:36px}h2{font-size:22px;line-height:30px}h3{font-size:18px}h4,h5,h6{font-size:16px;text-decoration:underline}' +
+    'a:link,a:visited,a:link *,a:visited *{color:' + o + ';text-decoration:underline;text-decoration-thickness:1px}a:hover,a:hover *{background:' + o + ';color:#050200;text-shadow:none}' +
+    'b,strong{color:#ffc27a;font-weight:normal}i,em{font-style:normal;text-decoration:underline}' +
+    'img[data-wbf-pic]{max-width:min(100%,320px);margin:16px auto;mix-blend-mode:screen}' +
+    'img:not([data-wbf-pic]),svg,iframe,video{display:none}' +
+    'ul,ol{list-style:none;padding-left:3ch}li::before{content:"\\25B8  "}' +
+    'hr{border:0;border-top:1px solid ' + o + ';height:0;margin:24px 0;background:none;opacity:.6}' +
+    'table{border:1px solid ' + o + '}td,th{border:1px solid rgba(255,140,30,.35)}' +
+    'button,input[type=submit],input[type=button]{background:#050200;color:' + o + ';border:1px solid ' + o + ';font:14px "Lucida Console",Monaco,monospace;padding:2px 10px;text-shadow:inherit}' +
+    'input,textarea,select{background:#050200;color:' + o + ';border:0;border-bottom:1px solid ' + o + ';font:16px "Lucida Console",Monaco,monospace}' +
+    'pre,code{font:inherit;color:#ffc27a;background:none}' +
+    '.wbf-top{margin:0 -32px 20px;padding:0 32px}.wbf-pbar{display:flex;justify-content:space-between;font-size:13px;border-bottom:1px solid rgba(255,140,30,.5);padding-bottom:6px;margin-bottom:18px}' +
+    '.wbf-ptitle{text-align:center;font-size:30px;line-height:40px;letter-spacing:6px;color:#ffc27a;margin:20px 0 8px}' +
+    '.wbf-psub{text-align:center;font-size:14px;margin-bottom:22px}' +
+    '.wbf-index{columns:2;column-gap:40px;list-style:none;margin:0 0 16px;padding:0}.wbf-index li{break-inside:avoid;margin:0}.wbf-index li::before{content:none}.wbf-index kbd{color:#ffc27a;font:inherit}' +
+    '.wbf-press{text-align:center;margin:20px 0 6px;animation:wbfBlink 1.6s steps(1) infinite}' +
+    '.wbf-keys{position:fixed;left:50%;bottom:58px;transform:translateX(-50%);display:flex;gap:6px;z-index:5;background:#2b241c;padding:6px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.6)}' +
+    '.wbf-keys button{background:#d9cfb8;color:#2b241c;border:0;border-bottom:3px solid #8a7d64;border-radius:3px;font:bold 11px "Helvetica Neue",Arial,sans-serif;letter-spacing:1px;padding:5px 9px;text-shadow:none;cursor:pointer}.wbf-keys button.wbf-k1{background:#e9a33f}' +
+    '.wbf-msg{text-align:center;font-size:14px;min-height:24px;margin:8px 0}' +
+    '.wbf-notes{list-style:none;margin:0 0 20px;padding:0;font-size:15px}.wbf-notes li{display:grid;grid-template-columns:5ch 1fr 9ch 8ch;gap:10px;margin:0;padding:2px 0;border-bottom:1px dotted rgba(255,140,30,.3)}.wbf-notes li::before{content:none}' +
+    '.wbf-notes .wbf-h{color:#ffc27a}' +
+    '.wbf-gb{border:1px solid ' + o + ';margin:30px 0 0;padding:10px 14px}.wbf-gb-title{color:#ffc27a;letter-spacing:3px}.wbf-gb-row{border-bottom:1px dotted rgba(255,140,30,.3);padding:4px 0}.wbf-gb-row b{font-weight:normal;color:#ffc27a}' +
+    '.wbf-gb-form{margin:8px 0}.wbf-gb-note{font-size:12px;opacity:.7}' +
+    '.wbf-foot{font-size:12px;line-height:18px;opacity:.75;text-align:center;margin-top:30px}';
+}
+function platoKeys(T, msg) {
+  var keys = el('div', 'wbf-keys');
+  [['NEXT', 1, 'wbf-k1'], ['BACK', -1, ''], ['HELP', 0, ''], ['LAB', 2, ''], ['DATA', 3, ''], ['STOP', 4, '']].forEach(function (k) {
+    var b = el('button', k[2], k[0]); b.type = 'button';
+    b.addEventListener('click', function () {
+      if (k[1] === 1 || k[1] === -1) w.scrollBy({ top: k[1] * (w.innerHeight - 120), behavior: calm ? 'auto' : 'smooth' });
+      else if (k[1] === 0) msg.textContent = 'Press NEXT to go on, BACK to go back. Touch any underlined word to go there.';
+      else if (k[1] === 2) msg.textContent = 'The lab is busy. ' + (3 + hash(host) % 40) + ' terminals signed on.';
+      else if (k[1] === 3) msg.textContent = num(PAGE.words) + ' words \u00b7 ' + num(PAGE.links) + ' links \u00b7 ' + PAGE.heads.length + ' notes';
+      else w.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+    });
+    keys.appendChild(b);
+  });
+  T.foot.appendChild(keys);
+}
+function platoBar(T, what) {
+  var d = new Date();
+  T.top.appendChild(el('div', 'wbf-pbar', '<span>' + what + ': ' + esc(PAGE.site.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 8) || 'lesson') + '</span><span>' + two(d.getMonth() + 1) + '/' + two(d.getDate()) + '/73 \u00b7 ' + two(d.getHours()) + '.' + two(d.getMinutes()) + '</span>'));
+}
+
+era({
+  id: 'plato', year: 1973, label: '1973', name: 'PLATO', tune: null, navhide: true, headhide: true, noembed: true, dither: 'plato',
+  styles: [
+    // A lesson: a title page, an index of topics by key, and NEXT to go on.
+    { id: 'lesson', name: 'PLATO lesson', fits: ['reference', 'code', 'app', 'shop', 'corporate', 'general'],
+      title: function () { return 'PLATO \u00b7 ' + PAGE.site; },
+      css: platoCss,
+      build: function (T) {
+        platoBar(T, 'lesson');
+        T.top.appendChild(el('div', 'wbf-ptitle', esc(PAGE.site.toUpperCase())));
+        T.top.appendChild(el('div', 'wbf-psub', esc(clip(PAGE.title, 70))));
+        if (PAGE.nav.length) {
+          T.top.appendChild(el('div', '', 'Choose a topic:'));
+          var idx = el('ul', 'wbf-index');
+          PAGE.nav.slice(0, 16).forEach(function (n, i) { var li = el('li'), a = el('a'); a.href = n.h; a.textContent = n.t; li.innerHTML = '<kbd>' + String.fromCharCode(97 + i) + '.</kbd> '; li.appendChild(a); idx.appendChild(li); });
+          T.top.appendChild(idx);
+        }
+        var msg = el('div', 'wbf-msg');
+        T.top.appendChild(el('div', 'wbf-press', 'Press NEXT to begin.'));
+        T.top.appendChild(msg);
+        T.foot.appendChild(guestbook({ title: '=pad= notes on this lesson', button: 'NEXT1', msg: 'Your note', sep: ':  ', note: 'Notes stay on this terminal.', seeds: [{ n: 'dan/uiuc', m: 'nice lesson. try the space game in lesson "empire".' }, { n: 'consultant', m: 'Remember to sign off when you leave the lab.' }] }));
+        platoKeys(T, msg);
+        T.foot.appendChild(el('div', '', 'PLATO IV \u00b7 University of Illinois \u00b7 512 \u00d7 512 orange plasma panel with a 16 \u00d7 16 touch grid.'));
+      } },
+
+    // A Notes file: the page's headlines as the first message board.
+    { id: 'notes', name: 'Notes file', fits: ['news', 'social', 'media', 'personal'],
+      title: function () { return 'notes: ' + PAGE.site; },
+      css: platoCss,
+      build: function (T) {
+        platoBar(T, 'notesfile');
+        T.top.appendChild(el('div', 'wbf-ptitle', esc(PAGE.site.toLowerCase()) + ' notes'));
+        var d = new Date(), ul = el('ul', 'wbf-notes');
+        ul.appendChild(el('li', 'wbf-h', '<span>note</span><span>title</span><span>date</span><span>resp</span>'));
+        (PAGE.heads.length ? PAGE.heads : PAGE.nav.map(function (n) { return { t: n.t, h: n.h }; })).slice(0, 16).forEach(function (h, i) {
+          var li = el('li'), a = el(h.h ? 'a' : 'span'); if (h.h) a.href = h.h; a.textContent = clip(h.t, 52);
+          li.appendChild(el('span', '', String(i + 1))); li.appendChild(a);
+          li.appendChild(el('span', '', two(d.getMonth() + 1) + '/' + two(Math.max(1, d.getDate() - (i % 4))) + '/73'));
+          li.appendChild(el('span', '', String(hash(h.t) % 40)));
+          ul.appendChild(li);
+        });
+        T.top.appendChild(ul);
+        var msg = el('div', 'wbf-msg', 'Touch a note to read it. Press NEXT for the page itself.');
+        T.top.appendChild(msg);
+        T.foot.appendChild(guestbook({ title: 'write a response', button: 'NEXT1', msg: 'Your response', sep: ':  ', note: 'Responses stay on this terminal.', seeds: [{ n: 'kim/cerl', m: 'anyone up for talkomatic on channel 3 tonight?' }] }));
+        platoKeys(T, msg);
+        T.foot.appendChild(el('div', '', 'Notes files on PLATO were among the first online message boards, years before the BBS.'));
+      } }
+  ]
+});
+
+// ===== 54-era-1985.js =====
 // ---- 1985: you are not on the web. You dialed a phone number and somebody's computer answered. -----
 // Four things a screen full of text could be that year.
 
@@ -1282,7 +1669,7 @@ era({
   ]
 });
 
-// ===== 52-era-1993.js =====
+// ===== 55-era-1993.js =====
 // ---- 1993: the web is a few thousand pages, and most people reaching them are not using a mouse. ---
 
 era({
@@ -1364,11 +1751,65 @@ era({
       build: function (T) {
         T.top.appendChild(el('div', 'wbf-tbar', '<span>' + esc(clip(PAGE.title, 52)) + '</span><span>(p1 of ' + Math.max(1, Math.round(PAGE.words / 400)) + ')</span>'));
         T.foot.appendChild(el('div', 'wbf-keys', 'Arrow keys: Up and Down to move. Right to follow a link; Left to go back.<br><b>H</b>elp <b>O</b>ptions <b>P</b>rint <b>G</b>o <b>M</b>ain screen <b>Q</b>uit <b>/</b>=search'));
+      } },
+    // A dial-up service with pictures: chunky colour graphics, a command bar, and an ad across the bottom.
+    { id: 'service', name: 'Dial-up service with pictures', fits: ['shop', 'media', 'social'], dither: 'websafe', dialup: true,
+      title: function () { return 'HIGHLIGHTS: ' + PAGE.site; },
+      css: function () {
+        return 'html{background:#000}' +
+          'body{background:#1d3f93;color:#fff;font-family:"Arial Rounded MT Bold","Arial Black",Verdana,Arial,sans-serif;font-size:15px;line-height:1.4;max-width:680px;padding:0 0 calc(20vh + 60px);margin:0 auto;min-height:100vh}' +
+          'body>*:not(.wbf-keep){margin-left:18px;margin-right:18px}' +
+          'h1,h2,h3{font-family:inherit;color:#1d3f93;background:#ffe14a;padding:4px 12px;margin:18px 0 8px;border-left:10px solid #e8352b}h1{font-size:22px}h2{font-size:18px}h3{font-size:16px}h4,h5,h6{color:#ffe14a;font-size:15px}' +
+          'h1 a:link,h2 a:link,h3 a:link,h1 a:visited,h2 a:visited,h3 a:visited{color:#1d3f93}' +
+          'a:link,a:visited,a:link *,a:visited *{color:#ffe14a;text-decoration:none;border-bottom:2px solid #ffe14a}a:hover{background:#ffe14a;color:#1d3f93}' +
+          'p,li{color:#fff}b,strong{color:#9fe0ff}' +
+          'img[data-wbf-pic]{max-width:min(100%,280px);border:4px solid #fff;margin:10px auto;image-rendering:pixelated}' +
+          'ul{list-style:none;padding-left:1.2em}li::before{content:"\\25A0  ";color:#e8352b}' +
+          'table{border:3px solid #ffe14a}td,th{border:1px solid #4c6cc0}hr{border:0;height:6px;background:repeating-linear-gradient(90deg,#e8352b 0 30px,#ffe14a 30px 60px,#2bb24c 60px 90px);margin:16px 0}' +
+          'button,input[type=submit],input[type=button]{background:#e8352b;color:#fff;border:2px solid #fff;font:bold 13px Arial,sans-serif;padding:3px 10px}' +
+          'input,textarea,select{background:#fff;color:#000;border:2px solid #ffe14a;font:bold 14px Arial,sans-serif}iframe,video{display:none}svg{max-width:20px;max-height:20px}' +
+          '.wbf-top{margin:0 0 14px}' +
+          '.wbf-pt{display:flex;align-items:stretch;height:74px;background:#fff}' +
+          '.wbf-pt i{flex:1;background:#e8352b}.wbf-pt i:nth-child(2){background:#ffe14a}.wbf-pt i:nth-child(3){background:#2bb24c}.wbf-pt i:nth-child(4){background:#1d3f93}' +
+          '.wbf-pt b{flex:6;display:flex;align-items:center;justify-content:center;font:900 30px "Arial Black",Arial,sans-serif;color:#1d3f93;letter-spacing:1px;text-transform:uppercase;background:#fff;padding:0 10px;text-align:center}' +
+          '.wbf-pbar{display:flex;justify-content:space-between;background:#0b1f52;color:#9fe0ff;font:bold 12px Arial,sans-serif;padding:4px 12px}' +
+          '.wbf-jump{display:flex;gap:6px;align-items:center;padding:8px 18px;background:#14307a;font:bold 13px Arial,sans-serif}.wbf-jump input{width:180px}' +
+          '.wbf-cmd{position:fixed;left:50%;transform:translateX(-50%);bottom:20vh;width:min(680px,100vw);display:flex;background:#0b1f52;border-top:2px solid #ffe14a;z-index:4}' +
+          '.wbf-cmd button{flex:1;background:#0b1f52;color:#ffe14a;border:0;border-right:1px solid #2a4aa0;font:bold 11px Arial,sans-serif;letter-spacing:1px;padding:6px 0;cursor:pointer}.wbf-cmd button:hover{background:#ffe14a;color:#0b1f52}' +
+          '.wbf-ad{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(680px,100vw);height:20vh;background:#fff;color:#1d3f93;display:flex;align-items:center;gap:14px;padding:0 20px;z-index:4;border-top:4px solid #e8352b}' +
+          '.wbf-ad b{font:900 clamp(16px,2.6vw,24px)/1.1 "Arial Black",Arial,sans-serif;color:#e8352b;flex:1}.wbf-ad span{font:bold 12px Arial,sans-serif;color:#1d3f93;border:2px solid #1d3f93;padding:4px 8px;white-space:nowrap}' +
+          '.wbf-ad i{width:16vh;height:14vh;flex:none;background:conic-gradient(#e8352b 0 25%,#ffe14a 0 50%,#2bb24c 0 75%,#1d3f93 0)}' +
+          '.wbf-foot{display:none}';
+      },
+      build: function (T) {
+        var d = new Date();
+        T.top.appendChild(el('div', 'wbf-pt', '<i></i><i></i><b>' + esc(PAGE.site) + '</b><i></i><i></i>'));
+        T.top.appendChild(el('div', 'wbf-pbar', '<span>HIGHLIGHTS</span><span>' + DAYS[d.getDay()].toUpperCase().slice(0, 3) + ' ' + MONTHS[d.getMonth()].toUpperCase().slice(0, 3) + ' ' + d.getDate() + ' \u00b7 ' + (d.getHours() % 12 || 12) + ':' + two(d.getMinutes()) + (d.getHours() < 12 ? ' AM' : ' PM') + '</span>'));
+        var j = quiet(el('form', 'wbf-jump', 'JUMP word: <input type="text" aria-label="Jump word"> <button type="submit">GO</button>'));
+        j.addEventListener('submit', function (e) { e.preventDefault(); var q = j.querySelector('input').value.trim(); if (q && w.find) w.find(q); });
+        T.top.appendChild(j);
+        var cmd = el('div', 'wbf-cmd');
+        [['NEXT', 1], ['BACK', -1], ['MENU', 0], ['PATH', 2], ['JUMP', 3], ['HELP', 4], ['EXIT', 5]].forEach(function (k) {
+          var b = el('button', '', k[0]); b.type = 'button';
+          b.addEventListener('click', function () {
+            if (k[1] === 1 || k[1] === -1) w.scrollBy({ top: k[1] * w.innerHeight * 0.6, behavior: calm ? 'auto' : 'smooth' });
+            else if (k[1] === 0 || k[1] === 2) w.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+            else if (k[1] === 3) j.querySelector('input').focus();
+            else if (k[1] === 5 && w[KEY]) { w[KEY].off(); w[KEY] = null; tell({ type: 'wbf-off' }); }
+          });
+          cmd.appendChild(b);
+        });
+        T.foot.appendChild(cmd);
+        var ads = [['Order flowers by modem. Delivered tomorrow.', 'JUMP: FLOWERS'], ['Stock quotes, updated every 15 minutes!', 'JUMP: QUOTES'], ['Book your flight without leaving your chair.', 'JUMP: TRAVEL'], ['Send a letter to anyone else on the service. Free!', 'JUMP: MAIL']];
+        var ad = el('div', 'wbf-ad'), at = hash(host) % ads.length;
+        function showAd() { ad.innerHTML = '<i></i><b>' + esc(ads[at][0]) + '</b><span>' + esc(ads[at][1]) + '</span>'; at = (at + 1) % ads.length; }
+        showAd(); every(9000, showAd);
+        T.foot.appendChild(ad);
       } }
   ]
 });
 
-// ===== 53-era-1996.js =====
+// ===== 56-era-1996.js =====
 // ---- 1996: companies arrive, and so does everybody else. --------------------------------------------
 
 var OLD_FORMS = 'button,input[type=submit],input[type=button]{background:#c0c0c0;color:#000;border:2px outset #eee;padding:1px 8px;font-family:Arial,Helvetica,sans-serif;font-size:12px}' +
@@ -1494,11 +1935,63 @@ era({
         T.foot.innerHTML = 'Talk back: webmaster@' + esc(PAGE.host) + ' \u00b7 Turn images on \u00b7 &copy; 1996 \u00b7 ';
         T.foot.appendChild(counter('color:#ffff33'));
         T.foot.appendChild(doc.createTextNode(' readers'));
+      } },
+    // The online service window: a grey window, a toolbar of big buttons, a keyword box and the mail.
+    { id: 'window', name: 'Online service window', fits: ['social', 'personal', 'shop'], side: 150, tune: 'homepage',
+      title: function () { return 'Welcome, Guest \u2014 ' + PAGE.site; },
+      css: function () {
+        return 'html{background:#008080}' +
+          'body{background:#c0c0c0;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.35;max-width:820px;padding:0 10px 46px;margin:18px auto 80px;border:2px outset #fff;box-shadow:2px 2px 0 #000}' +
+          'body>*:not(.wbf-keep){background:#fff;border-left:2px inset #808080;border-right:2px inset #808080;padding-left:12px;padding-right:12px}' +
+          'h1,h2,h3{font-family:Arial,Helvetica,sans-serif;color:#000080}h1{font-size:20px}h2{font-size:16px}h3{font-size:14px}h4,h5,h6{font-size:13px}' +
+          'a:link,a:link *{color:#0000ff;text-decoration:underline}a:visited,a:visited *{color:#800080}' +
+          'img[data-wbf-pic]{max-width:min(100%,280px);border:2px inset #808080;margin:8px auto}' +
+          'table{border:2px inset #808080}td,th{border:1px solid #c0c0c0}hr{border:0;border-top:1px solid #808080;border-bottom:1px solid #fff;height:0;margin:8px 0;background:none}' +
+          'button,input[type=submit],input[type=button]{background:#c0c0c0;color:#000;border:2px outset #fff;font:12px Arial,sans-serif;padding:2px 10px}' +
+          'input,textarea,select{background:#fff;color:#000;border:2px inset #808080;font:12px Arial,sans-serif}iframe,video{display:none}svg{max-width:18px;max-height:18px}' +
+          '.wbf-top{margin:0 -10px 8px}' +
+          '.wbf-tbar{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(90deg,#000080,#1084d0);color:#fff;font:bold 12px Arial,sans-serif;padding:3px 4px 3px 8px}' +
+          '.wbf-tbar span{display:flex;gap:2px}.wbf-tbar i{display:inline-block;width:16px;height:14px;background:#c0c0c0;border:1px outset #fff;color:#000;font:bold 10px/12px Arial;text-align:center;font-style:normal}' +
+          '.wbf-tools{display:flex;flex-wrap:wrap;gap:2px;padding:4px;border-bottom:2px groove #fff}' +
+          '.wbf-tools button{display:flex;flex-direction:column;align-items:center;gap:2px;width:62px;padding:3px 0;font-size:10px;background:#c0c0c0;border:1px solid transparent;cursor:pointer}' +
+          '.wbf-tools button:hover{border:1px outset #fff}.wbf-tools b{display:block;width:24px;height:20px;border:1px solid #000;border-radius:3px}' +
+          '.wbf-kw{display:flex;gap:6px;align-items:center;padding:5px 8px;font:bold 12px Arial,sans-serif}.wbf-kw input{width:220px}' +
+          '.wbf-mail{display:flex;align-items:center;gap:10px;margin:6px 8px;padding:6px 10px;background:#ffffe1;border:1px solid #808080;font:bold 13px Arial,sans-serif;cursor:pointer}' +
+          '.wbf-side h6{font:bold 11px Arial,sans-serif;margin:0 0 4px}.wbf-side ul{list-style:none;margin:0;padding:0}.wbf-side li{margin:0 0 3px}' +
+          '.wbf-side a:link,.wbf-side a:visited{display:block;padding:5px 6px;border:2px outset #fff;color:#fff;font:bold 11px Arial,sans-serif;text-decoration:none;text-shadow:1px 1px 0 rgba(0,0,0,.5)}' +
+          '.wbf-side li:nth-child(6n+1) a{background:#c0392b}.wbf-side li:nth-child(6n+2) a{background:#2b6cb0}.wbf-side li:nth-child(6n+3) a{background:#2f855a}.wbf-side li:nth-child(6n+4) a{background:#b7791f}.wbf-side li:nth-child(6n+5) a{background:#6b46c1}.wbf-side li:nth-child(6n) a{background:#319795}' +
+          '.wbf-foot{position:fixed;left:50%;transform:translateX(-50%);bottom:58px;width:min(820px,100vw);background:#c0c0c0;border:2px outset #fff;display:flex;justify-content:space-between;padding:2px 8px;font:11px Arial,sans-serif;z-index:3}' +
+          '.wbf-foot span{border:1px inset #808080;padding:0 8px}';
+      },
+      build: function (T) {
+        T.top.appendChild(el('div', 'wbf-tbar', '<span>Welcome, Guest</span><span><i>_</i><i>\u25A1</i><i>\u00d7</i></span>'));
+        var tools = el('div', 'wbf-tools');
+        [['Read', '#e8d36a'], ['Write', '#f3f3f3'], ['Print', '#9aa3b0'], ['My Files', '#d9a441'], ['Favorites', '#e05a4f'], ['Internet', '#4a8fd6'], ['Channels', '#56b36a'], ['People', '#c48ad8'], ['Weather', '#79c2e8']].forEach(function (t) {
+          var b = el('button', '', '<b style="background:' + t[1] + '"></b>' + t[0]); b.type = 'button'; tools.appendChild(b);
+        });
+        T.top.appendChild(tools);
+        var kw = quiet(el('form', 'wbf-kw', 'Keyword: <input type="text" aria-label="Keyword"> <button type="submit">Go</button>'));
+        kw.addEventListener('submit', function (e) { e.preventDefault(); var q = kw.querySelector('input').value.trim(); if (q && w.find) w.find(q); });
+        T.top.appendChild(kw);
+        var mail = el('div', 'wbf-mail'); mail.appendChild(sprite(22, 16, 2, ART.mail, 'Mail'));
+        mail.appendChild(el('span', '', 'New mail is waiting! Click to hear it.'));
+        mail.addEventListener('click', function () {
+          if (w.speechSynthesis && w.SpeechSynthesisUtterance) { try { w.speechSynthesis.cancel(); w.speechSynthesis.speak(new w.SpeechSynthesisUtterance('Welcome! You have new mail.')); } catch (e) {} }
+          mail.lastChild.textContent = '1 new message: \u201cRe: re: fwd: funny!!\u201d';
+        });
+        T.top.appendChild(mail);
+        var nav = navList('', 12);
+        if (nav) { T.side.appendChild(el('h6', '', 'Channels')); T.side.appendChild(nav); }
+        var t0 = Date.now(), st = el('span', '');
+        function tick() { var s = Math.floor((Date.now() - t0) / 1000); st.textContent = 'Online time ' + Math.floor(s / 3600) + ':' + two(Math.floor(s / 60) % 60) + ':' + two(s % 60); }
+        tick(); every(1000, tick);
+        T.foot.appendChild(el('span', '', 'Connected at 28,800 bps'));
+        T.foot.appendChild(st);
       } }
   ]
 });
 
-// ===== 54-era-1999.js =====
+// ===== 57-era-1999.js =====
 // ---- 1999: everyone gets a home page, a visitor counter and a MIDI file. ----------------------------
 // Six neighbourhoods of the same city. The furniture is shared; the wallpaper is not.
 
@@ -1594,7 +2087,128 @@ era({
   styles: GEO
 });
 
-// ===== 55-era-2002.js =====
+// ===== 58-era-2000.js =====
+// ---- 2000: the web on a phone. A green screen 96 dots wide, numbered links and "Loading..." --------
+// Phones of the time showed specially cut-down pages on tiny one-colour screens, a few short lines at a
+// time, moved with arrow keys and two soft keys, over a connection that took seconds per page.
+
+era({
+  id: 'phone', year: 2000, label: '2000', name: 'The phone web', tune: 'ambient', navhide: true, headhide: true, noembed: true, pageoff: true,
+  styles: [
+    { id: 'mono', name: 'Mono phone', fits: [],
+      title: function () { return PAGE.site + ' (mobile)'; },
+      css: function () {
+        return 'html{background:#cfd8dc radial-gradient(circle at 50% 30%,#eef2f3,#b0bcc2);background-attachment:fixed}' +
+          'body{background:transparent;max-width:none;padding:0 0 120px}' +
+          '.wbf-top{display:flex;flex-direction:column;align-items:center;padding:30px 0 0}' +
+          '.wbf-phone{width:300px;background:linear-gradient(90deg,#2b3a44,#4a5b66 18%,#3b4a54 50%,#4a5b66 82%,#2b3a44);border-radius:60px 60px 80px 80px / 40px 40px 120px 120px;padding:34px 22px 40px;box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.2)}' +
+          '.wbf-ear{width:60px;height:8px;margin:0 auto 16px;border-radius:4px;background:#1b252c;box-shadow:inset 0 1px 2px #000}' +
+          '.wbf-brand{text-align:center;font:bold 11px Arial,sans-serif;letter-spacing:4px;color:#9fb0ba;margin-bottom:8px}' +
+          '.wbf-glass{background:#0c1216;border-radius:10px;padding:12px}.wbf-glass canvas{display:block;width:256px;height:174px;image-rendering:pixelated;border-radius:2px}' +
+          '.wbf-soft{display:flex;justify-content:space-between;margin:16px 6px 10px}' +
+          '.wbf-soft button,.wbf-pad button{background:linear-gradient(#e6ecef,#a9b6bd);color:#1b252c;border:0;border-radius:14px;font:bold 12px Arial,sans-serif;padding:6px 0;width:74px;box-shadow:0 2px 0 #1b252c;cursor:pointer}' +
+          '.wbf-nav{display:flex;justify-content:center;gap:10px;margin:4px 0 12px}.wbf-nav button{width:52px;height:30px;border-radius:15px;background:linear-gradient(#c3ced3,#8797a0);border:0;box-shadow:0 2px 0 #1b252c;font:bold 14px Arial,sans-serif;color:#1b252c;cursor:pointer}' +
+          '.wbf-nav button.wbf-ok{width:64px;background:linear-gradient(#9bd36a,#5a9a2e)}' +
+          '.wbf-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 14px;padding:0 10px}.wbf-pad button{width:auto;border-radius:12px;padding:5px 0}.wbf-pad button small{display:block;font:9px Arial,sans-serif;color:#46555e}' +
+          '.wbf-tip{font:13px/1.5 Arial,sans-serif;color:#33434c;text-align:center;margin:18px 0 6px;max-width:420px}' +
+          '.wbf-human{background:#33434c;color:#fff;border:0;border-radius:14px;padding:6px 14px;font:13px Arial,sans-serif;cursor:pointer}' +
+          'html[data-wbf-human] body{max-width:760px;padding:0 20px 120px;background:#fff;font:14px/1.4 Arial,sans-serif;color:#222}' +
+          '.wbf-foot{text-align:center;font:12px Arial,sans-serif;color:#51626b;margin-top:20px}';
+      },
+      build: function (T) {
+        var W = 96, H = 65;
+        var phone = el('div', 'wbf-phone', '<div class="wbf-ear"></div><div class="wbf-brand">' + esc(PAGE.site.toUpperCase().slice(0, 14)) + '</div>');
+        var glass = el('div', 'wbf-glass'), cv = doc.createElement('canvas'); cv.width = W; cv.height = H; glass.appendChild(cv); phone.appendChild(glass);
+        var g = cv.getContext('2d');
+        // Screens: the home deck (a numbered list), a loading bar, or a card of text.
+        var items = PAGE.nav.slice(0, 9).map(function (n) { return { t: n.t, h: n.h, link: true }; })
+          .concat(PAGE.heads.slice(0, 12).map(function (h) { return { t: h.t, h: h.h, p: h.p }; }));
+        if (!items.length) items = [{ t: PAGE.title, p: 'This page has nothing small enough for a phone.' }];
+        var mode = 'home', sel = 0, top = 0, card = [], cardTop = 0, loadT = 0, after = null, timer = null;
+        function wrap(text, width) {
+          g.font = '8px Arial'; var words = String(text).split(/\s+/), lines = [], line = '';
+          words.forEach(function (wd) { var t = line ? line + ' ' + wd : wd; if (g.measureText(t).width > width && line) { lines.push(line); line = wd; } else line = t; });
+          if (line) lines.push(line); return lines;
+        }
+        function draw() {
+          g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#000'; g.textBaseline = 'top';
+          g.font = '8px Arial';
+          // status line: signal and battery
+          for (var s = 0; s < 4; s++) g.fillRect(1 + s * 2, 6 - s * 1.5, 1, 1 + s * 1.5);
+          g.fillRect(W - 9, 2, 7, 4); g.fillRect(W - 2, 3, 1, 2);
+          var head = mode === 'card' ? clip(card.title, 16) : PAGE.site.slice(0, 16);
+          g.fillText(head, 12, -1);
+          g.fillRect(0, 8, W, 1);
+          if (mode === 'home') {
+            var rows = 5; if (sel < top) top = sel; if (sel >= top + rows) top = sel - rows + 1;
+            for (var r = 0; r < rows && top + r < items.length; r++) {
+              var i = top + r, y = 10 + r * 9, label = (i < 9 ? (i + 1) + ' ' : '') + items[i].t;
+              if (i === sel) { g.fillRect(0, y, W - 3, 9); g.fillStyle = '#fff'; }
+              g.fillText(clip(label, 22), 1, y);
+              g.fillStyle = '#000';
+            }
+            var bh = Math.max(4, 45 * rows / Math.max(rows, items.length));
+            g.fillRect(W - 2, 10 + (45 - bh) * (top / Math.max(1, items.length - rows)), 2, bh);
+          } else if (mode === 'load') {
+            g.fillText('Loading...', 22, 22);
+            g.strokeStyle = '#000'; g.strokeRect(10.5, 36.5, 75, 7); g.fillRect(12, 38, Math.min(72, loadT * 72), 4);
+            var dots = Math.floor(loadT * 12) % 4; g.fillText('\u00b7'.repeat(dots), 40, 46);
+          } else {
+            for (var c = 0; c < 6 && cardTop + c < card.lines.length; c++) g.fillText(card.lines[cardTop + c], 1, 10 + c * 9);
+          }
+          g.fillRect(0, H - 9, W, 1);
+          g.fillText(mode === 'home' ? 'Select' : mode === 'load' ? 'Stop' : (card.h ? 'Go' : ''), 1, H - 9);
+          var right = mode === 'home' ? 'Options' : 'Back'; g.fillText(right, W - g.measureText(right).width - 1, H - 9);
+          // one bit per dot, in the colour of a backlit LCD
+          var im = g.getImageData(0, 0, W, H), d = im.data;
+          for (var k = 0; k < d.length; k += 4) { var on = d[k] < 150; d[k] = on ? 26 : 150; d[k + 1] = on ? 38 : 182; d[k + 2] = on ? 20 : 108; }
+          g.putImageData(im, 0, 0);
+        }
+        function load(then) { mode = 'load'; loadT = 0; after = then; clearInterval(timer); timer = setInterval(function () { loadT += calm ? 1 : 0.06 + Math.random() * 0.05; if (loadT >= 1) { clearInterval(timer); after(); } draw(); }, 120); draw(); }
+        function open(i) {
+          var it = items[i];
+          if (it.link) { load(function () { w.location.href = it.h; }); return; }
+          load(function () { card = { title: it.t, h: it.h, lines: wrap(it.t, 92).concat(['']).concat(wrap(it.p || '(no more text)', 92)) }; cardTop = 0; mode = 'card'; draw(); });
+        }
+        function key(k) {
+          if (mode === 'load') { if (k === 'back' || k === 'left') { clearInterval(timer); mode = card.lines ? 'card' : 'home'; draw(); } return; }
+          if (mode === 'home') {
+            if (k === 'up') sel = (sel - 1 + items.length) % items.length;
+            else if (k === 'down') sel = (sel + 1) % items.length;
+            else if (k === 'ok' || k === 'left') open(sel);
+            else if (/^[1-9]$/.test(k) && +k <= items.length) { sel = +k - 1; open(sel); return; }
+          } else {
+            if (k === 'up') cardTop = Math.max(0, cardTop - 1);
+            else if (k === 'down') cardTop = Math.min(Math.max(0, card.lines.length - 6), cardTop + 1);
+            else if (k === 'back' || k === 'right') { mode = 'home'; card = {}; }
+            else if ((k === 'ok' || k === 'left') && card.h) { var to = card.h; load(function () { w.location.href = to; }); return; }
+          }
+          draw();
+        }
+        var soft = el('div', 'wbf-soft'), nav = el('div', 'wbf-nav'), pad = el('div', 'wbf-pad');
+        function btn(box, label, k, cls) { var b = el('button', cls || '', label); b.type = 'button'; b.addEventListener('click', function () { key(k); }); box.appendChild(b); }
+        btn(soft, '\u2014', 'left'); btn(soft, '\u2014', 'right');
+        btn(nav, '\u25B2', 'up'); btn(nav, 'OK', 'ok', 'wbf-ok'); btn(nav, '\u25BC', 'down');
+        ['1', '2 <small>abc</small>', '3 <small>def</small>', '4 <small>ghi</small>', '5 <small>jkl</small>', '6 <small>mno</small>', '7 <small>pqrs</small>', '8 <small>tuv</small>', '9 <small>wxyz</small>'].forEach(function (l, i) { btn(pad, l, String(i + 1)); });
+        phone.appendChild(soft); phone.appendChild(nav); phone.appendChild(pad);
+        T.top.appendChild(phone);
+        T.top.appendChild(el('div', 'wbf-tip', 'Arrow keys and Enter work too; Backspace goes back. Number keys jump straight to a link.'));
+        T.top.appendChild(humanToggle('Show the full page', 'Back to the phone'));
+        function onKey(e) {
+          if (root.hasAttribute('data-wbf-human') || e.metaKey || e.ctrlKey || e.altKey) return;
+          var t = e.target, tag = t && t.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+          var k = { ArrowUp: 'up', ArrowDown: 'down', Enter: 'ok', Backspace: 'back', ArrowLeft: 'back' }[e.key] || (/^[1-9]$/.test(e.key) ? e.key : '');
+          if (!k) return; e.preventDefault(); key(k);
+        }
+        doc.addEventListener('keydown', onKey, true);
+        eraCleanups.push(function () { doc.removeEventListener('keydown', onKey, true); clearInterval(timer); });
+        draw();
+        T.foot.innerHTML = 'Each link takes a few seconds to load, as it did. ' + num(PAGE.words) + ' words would have been about ' + Math.max(1, Math.round(PAGE.words / 60)) + ' screens.';
+      } }
+  ]
+});
+
+// ===== 59-era-2002.js =====
 // ---- 2002: the dot-com years. Small type, many boxes, and a banner ad that wants a word with you. --
 
 var Y2K_FORMS = 'button,input[type=submit],input[type=button]{background:#ddd;color:#000;border:2px outset #eee;padding:0 6px;font:11px Arial,sans-serif}' +
@@ -1804,7 +2418,7 @@ era({
   ]
 });
 
-// ===== 56-era-2006.js =====
+// ===== 60-era-2006.js =====
 // ---- 2006: the page is about a person now, and people fill it in themselves. -------------------------
 
 function profileCss(c) {
@@ -1975,7 +2589,7 @@ era({
   ]
 });
 
-// ===== 57-era-2009.js =====
+// ===== 61-era-2009.js =====
 // ---- 2009: "Web 2.0". Gloss, rounded corners, and the audience writes the content. -------------------
 
 era({
@@ -2156,7 +2770,108 @@ era({
   ]
 });
 
-// ===== 58-era-2014.js =====
+// ===== 62-era-2011.js =====
+// ---- 2011: skeuomorphism. Software dressed as the things it replaced. ------------------------------
+// After the phone arrived, apps and then web pages borrowed real materials: linen, stitched leather,
+// yellow legal pads with torn tops, wooden shelves. Two or three years later flat design swept it away.
+
+var NOISE = tiled('<filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .09 0"/></filter><rect width="140" height="140" filter="url(#n)"/>', 140);
+var LINEN = tiled('<rect width="8" height="8" fill="#d9d5cd"/><path d="M0 1.5h8M0 5.5h8" stroke="#cfcac1" stroke-width="1"/><path d="M1.5 0v8M5.5 0v8" stroke="#e3dfd8" stroke-width="1"/>', 8);
+var GLOSS_BTN = 'background:#3b82d6 linear-gradient(#6ea8ef,#3b82d6 50%,#2a6fc4 51%,#3e86dc);color:#fff;border:1px solid #1f5aa8;border-radius:6px;font:bold 13px "Helvetica Neue",Helvetica,Arial,sans-serif;padding:6px 14px;text-shadow:0 -1px 0 rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 1px 1px rgba(0,0,0,.25)';
+
+era({
+  id: 'skeuo', year: 2011, label: '2011', name: 'Skeuomorphism', tune: 'ambient', navhide: true, headhide: true,
+  styles: [
+    // Linen behind, a stitched leather bar on top, a sheet of paper for the page.
+    { id: 'leather', name: 'Linen and leather', fits: ['app', 'corporate', 'social', 'shop', 'general'],
+      title: function () { return PAGE.site; },
+      css: function () {
+        return 'html{background:#d9d5cd ' + LINEN + '}' +
+          'body{background:#fbfaf7 ' + NOISE + ';color:#3c3f45;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;max-width:780px;padding:0 34px 40px;margin:0 auto 90px;border-radius:0 0 8px 8px;box-shadow:0 3px 10px rgba(0,0,0,.35),0 0 0 1px rgba(0,0,0,.08)}' +
+          'h1,h2,h3{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:bold;color:#4c566c;text-shadow:0 1px 0 #fff;letter-spacing:-.3px}h1{font-size:26px}h2{font-size:21px}h3{font-size:17px}h4,h5,h6{font-size:13px;color:#6d7891;text-transform:uppercase;letter-spacing:1px}' +
+          'a:link,a:visited,a:link *,a:visited *{color:#2a5db0;text-decoration:none}a:hover,a:hover *{text-decoration:underline}' +
+          'img[data-wbf-pic]{max-width:min(100%,420px);border:6px solid #fff;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.35);margin:16px auto}' +
+          'blockquote{background:#f1efe8;border:1px solid #dcd8cd;border-radius:8px;box-shadow:inset 0 1px 3px rgba(0,0,0,.12);padding:12px 16px;margin:14px 0}' +
+          'table{background:#fff;border:1px solid #c8cdd6;border-radius:8px;border-spacing:0;overflow:hidden}td,th{border-bottom:1px solid #e1e4ea;padding:8px 12px}th{background:linear-gradient(#f7f8fa,#e4e8ee);text-shadow:0 1px 0 #fff}' +
+          'hr{border:0;height:2px;background:none;border-top:1px solid #d6d2c8;border-bottom:1px solid #fff;margin:20px 0}' +
+          'button,input[type=submit],input[type=button]{' + GLOSS_BTN + '}' +
+          'input,textarea,select{background:#fff;color:#333;border:1px solid #b9bfc9;border-radius:14px;padding:5px 12px;font:14px "Helvetica Neue",Arial,sans-serif;box-shadow:inset 0 1px 3px rgba(0,0,0,.18)}' +
+          'pre,code{background:#f1efe8;border:1px solid #dcd8cd;border-radius:4px;font-family:Menlo,Monaco,monospace;font-size:13px}svg{max-width:22px;max-height:22px}' +
+          '.wbf-top{margin:0 -34px 24px}' +
+          '.wbf-leather{position:relative;background:' + NOISE + ',radial-gradient(circle at 30% 0%,#8a6446,#5c3d27);background-color:#6b4a32;padding:18px 30px 16px;text-align:center;border-bottom:1px solid #3a2516;box-shadow:inset 0 -1px 0 rgba(255,255,255,.15)}' +
+          '.wbf-leather::after{content:"";position:absolute;inset:6px 8px;border:2px dashed rgba(240,220,190,.55);border-radius:4px;pointer-events:none}' +
+          '.wbf-leather b{font:bold 24px "Helvetica Neue",Helvetica,Arial,sans-serif;color:#f6e6cf;text-shadow:0 -1px 0 rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.12);letter-spacing:.5px}' +
+          '.wbf-seg{display:flex;justify-content:center;flex-wrap:wrap;margin:14px 30px 0;padding:0}' +
+          '.wbf-seg a:link,.wbf-seg a:visited{background:linear-gradient(#fdfdfd,#d9dde3);border:1px solid #9aa3b1;border-left-width:0;color:#4c566c;font:bold 12px "Helvetica Neue",Arial,sans-serif;padding:6px 12px;text-shadow:0 1px 0 #fff;white-space:nowrap}' +
+          '.wbf-seg a:first-child{border-left-width:1px;border-radius:6px 0 0 6px;background:linear-gradient(#6c92c9,#3f6fb4);color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.3)}.wbf-seg a:last-child{border-radius:0 6px 6px 0}.wbf-seg a:hover{text-decoration:none}' +
+          '.wbf-foot{text-align:center;color:#8a8f98;font-size:12px;text-shadow:0 1px 0 #fff;margin-top:28px}';
+      },
+      build: function (T) {
+        T.top.appendChild(el('div', 'wbf-leather', '<b>' + esc(PAGE.site) + '</b>'));
+        var seg = navList('wbf-seg', 6, 'div'); if (seg) T.top.appendChild(seg);
+        T.foot.innerHTML = '&copy; 2011 ' + esc(PAGE.site) + ' \u00b7 Designed to feel like something you could hold';
+      } },
+
+    // A yellow legal pad under a leather binding, written in marker.
+    { id: 'notepad', name: 'Yellow notepad', fits: ['personal', 'reference', 'news', 'code'],
+      title: function () { return 'Notes \u2014 ' + PAGE.site; },
+      css: function () {
+        var ruled = 'linear-gradient(90deg,transparent 58px,#e8a3a3 58px 59px,transparent 59px 62px,#e8a3a3 62px 63px,transparent 63px),repeating-linear-gradient(#fdf6a8 0 27px,#9cc3e6 27px 28px)';
+        return 'html{background:' + NOISE + ',linear-gradient(#6d5640,#4d3a28);background-color:#5b4632}' +
+          'body{background:' + ruled + ';color:#2e3a5a;font-family:"Marker Felt","Chalkboard SE","Comic Neue","Comic Sans MS",cursive;font-size:18px;line-height:28px;max-width:740px;padding:0 34px 56px 80px;margin:0 auto 90px;box-shadow:0 6px 18px rgba(0,0,0,.5)}' +
+          'h1,h2,h3,h4,h5,h6{font:inherit;line-height:28px;margin:28px 0 0;color:#1b2440;text-decoration:underline;text-decoration-color:#c0392b;text-underline-offset:4px}h1{font-size:26px}h2{font-size:23px}' +
+          'p,ul,ol,blockquote,figure,table{margin:28px 0 0}li{margin:0}ul{list-style:none;padding-left:24px}li::before{content:"\\2013  "}' +
+          'a:link,a:visited,a:link *,a:visited *{color:#1f4fa8;text-decoration:underline}' +
+          'img[data-wbf-pic]{max-width:min(100%,280px);background:#fff;padding:8px 8px 30px;box-shadow:0 3px 8px rgba(0,0,0,.3);transform:rotate(-2deg);margin:28px auto 0}' +
+          'blockquote{border-left:3px solid #c0392b;padding-left:14px}hr{border:0;height:28px;margin:0;background:none}' +
+          'button,input[type=submit],input[type=button]{' + GLOSS_BTN + '}' +
+          'input,textarea,select{background:transparent;color:#2e3a5a;border:0;border-bottom:1px solid #2e3a5a;font:inherit}pre,code{font-family:Menlo,monospace;font-size:14px;background:rgba(255,255,255,.5)}' +
+          'svg{max-width:22px;max-height:22px}table{border:0}td,th{border-bottom:1px solid #9cc3e6}' +
+          '.wbf-top{margin:0 -34px 0 -80px;position:relative}' +
+          '.wbf-bind{background:' + NOISE + ',linear-gradient(#93302a,#5e1612);background-color:#7a1f1f;height:62px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 4px rgba(0,0,0,.4)}' +
+          '.wbf-bind b{font:bold 20px "Helvetica Neue",Arial,sans-serif;color:#f1d9c9;text-shadow:0 -1px 0 rgba(0,0,0,.6);letter-spacing:.5px}' +
+          '.wbf-torn{height:12px;background:#fdf6a8;clip-path:polygon(0 0,3% 100%,6% 20%,9% 90%,12% 10%,15% 100%,18% 30%,21% 90%,24% 0,27% 80%,30% 20%,33% 100%,36% 10%,39% 90%,42% 30%,45% 100%,48% 0,51% 80%,54% 20%,57% 100%,60% 10%,63% 90%,66% 30%,69% 100%,72% 0,75% 80%,78% 20%,81% 100%,84% 10%,87% 90%,90% 30%,93% 100%,96% 0,100% 70%,100% 100%,0 100%)}' +
+          '.wbf-date{text-align:right;margin:14px 0 0;color:#6a7591}' +
+          '.wbf-foot{margin-top:28px;color:#6a7591;font-size:15px}';
+      },
+      build: function (T) {
+        T.top.appendChild(el('div', 'wbf-bind', '<b>' + esc(PAGE.site) + '</b>'));
+        T.top.appendChild(el('div', 'wbf-torn'));
+        T.top.appendChild(el('div', 'wbf-date', MONTHS[NOWD.getMonth()] + ' ' + NOWD.getDate() + ', 2011'));
+        T.foot.innerHTML = 'Synced with your other devices \u00b7 ' + num(PAGE.words) + ' words';
+      } },
+
+    // Wooden shelves: covers and pictures stand on planks, like a newsstand app.
+    { id: 'shelf', name: 'Wooden shelves', fits: ['media', 'shop'],
+      title: function () { return PAGE.site + ' Newsstand'; },
+      css: function () {
+        var plank = 'linear-gradient(#a36b3c,#7c4a24 70%,#5a3214)';
+        var wood = 'repeating-linear-gradient(90deg,#b07a48 0 3px,#a8713f 3px 11px,#b88452 11px 14px,#a26c3b 14px 30px)';
+        return 'html{background:#8a5a30 ' + wood + '}' +
+          'body{background:transparent;color:#2b1d10;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;max-width:860px;padding:0 24px 90px}' +
+          'h1,h2,h3{font-family:Georgia,serif;color:#fff4e0;text-shadow:0 2px 3px rgba(0,0,0,.6);margin:28px 0 8px}h1{font-size:30px}h2{font-size:23px}h3{font-size:18px}' +
+          'h1 a:link,h2 a:link,h3 a:link,h1 a:visited,h2 a:visited,h3 a:visited{color:#fff4e0}' +
+          'p,li,blockquote,table{background:rgba(255,250,240,.93);border-radius:3px;padding:10px 14px;box-shadow:0 2px 4px rgba(0,0,0,.35)}ul,ol{padding-left:0;list-style:none}li{margin:6px 0}' +
+          'a:link,a:visited,a:link *,a:visited *{color:#7a3b0e;text-decoration:none}a:hover{text-decoration:underline}' +
+          'img[data-wbf-pic]{max-width:min(100%,220px);box-shadow:4px 6px 8px rgba(0,0,0,.55);margin:20px auto 0;border-radius:2px 6px 6px 2px}' +
+          'img[data-wbf-pic]{border-bottom:0}figure,picture{display:block}' +
+          '[data-wbf-strip]{background:none;padding:16px 10px 0;border-bottom:22px solid #7c4a24;border-image:' + plank + ' 1;box-shadow:0 14px 12px -8px rgba(0,0,0,.6)}' +
+          '[data-wbf-strip]>*{background:transparent;box-shadow:none;color:#fff4e0}[data-wbf-strip] a:link,[data-wbf-strip] a:visited{color:#fff4e0}' +
+          '[data-wbf-strip] img{box-shadow:3px 5px 6px rgba(0,0,0,.6)}' +
+          'button,input[type=submit],input[type=button]{' + GLOSS_BTN + '}input,textarea,select{background:#fff;border:1px solid #7a5a3a;border-radius:12px;padding:4px 10px}svg{max-width:22px;max-height:22px}' +
+          'hr{border:0;height:22px;background:' + plank + ';margin:24px -24px;box-shadow:0 8px 10px -6px rgba(0,0,0,.6)}' +
+          '.wbf-top{margin:0 -24px 10px;padding:22px 24px 26px;background:linear-gradient(#dfe3e6,#b9bfc4);border-bottom:22px solid #7c4a24;border-image:' + plank + ' 1;text-align:center;box-shadow:0 14px 12px -8px rgba(0,0,0,.6)}' +
+          '.wbf-top b{font:bold 30px Georgia,serif;color:#3a4048;text-shadow:0 1px 0 #fff}.wbf-top span{display:block;font-size:13px;color:#59616b;text-shadow:0 1px 0 #fff}' +
+          '.wbf-foot{text-align:center;color:#fff4e0;text-shadow:0 1px 2px #000;font-size:12px;margin-top:30px}';
+      },
+      build: function (T) {
+        T.top.innerHTML = '<b>' + esc(PAGE.site) + '</b><span>New issue on your shelf</span>';
+        T.foot.innerHTML = '&copy; 2011 ' + esc(PAGE.site) + ' \u00b7 Subscriptions renew automatically';
+      } }
+  ]
+});
+
+// ===== 63-era-2014.js =====
 // ---- 2014: the phone has won. Flat colour, big type, and one design for every screen. ---------------
 
 // One colour to hang a 2014 style on: the site's own, if it has one that works.
@@ -2322,13 +3037,163 @@ era({
   ]
 });
 
+// ===== 64-era-2020.js =====
+// ---- 2020: the consent era. The page is the page as it is; the year is everything laid on top. -----
+// By 2020 the heaviest thing on many pages was what stood between the reader and the words: a cookie
+// banner (with "accept" one click away and "reject" many), an app prompt, a newsletter pop-up, a
+// notifications request, a paywall, a chat bubble and a video that follows you down the page.
+// Everything here is local and does nothing: no address is sent anywhere, nothing is stored.
+
+var C20 = 'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;color:#1f2328;text-align:left;letter-spacing:0;text-transform:none;font-weight:normal;font-style:normal';
+
+era({
+  id: 'consent', year: 2020, label: '2020', name: 'The consent era', tune: 'ambient', raw: true,
+  styles: [
+    { id: 'wall', name: 'Everything at once', fits: [],
+      title: function (t) { return '(4) ' + t; },
+      css: function () {
+        var c = PAGE.accent || '#1a73e8', ink = inkOn(c.length === 7 ? c : '#1a73e8');
+        return '.wbf-c20{position:fixed;inset:0;z-index:2147483600;pointer-events:none;margin:0;padding:0;background:none;' + C20 + '}' +
+          '.wbf-c20 *{box-sizing:border-box;' + C20 + '}' +
+          '.wbf-c20 button{pointer-events:auto;cursor:pointer;border-radius:6px;padding:9px 16px;font-weight:600;border:1px solid transparent;margin:0}' +
+          '.wbf-c20 .wbf-go{background:' + c + ';color:' + ink + ';border-color:' + c + '}' +
+          '.wbf-c20 .wbf-meh{background:transparent;color:#6b7280;border:0;padding:4px 2px;font-weight:normal;font-size:12px;text-decoration:underline}' +
+          '.wbf-c20 .wbf-x{position:absolute;right:8px;top:6px;background:transparent;color:#6b7280;border:0;font-size:20px;line-height:1;padding:4px 8px}' +
+          '.wbf-c20 .wbf-box{position:absolute;pointer-events:auto;background:#fff;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.28);padding:18px 20px}' +
+          '.wbf-c20 h4{font-size:17px;font-weight:700;margin:0 0 6px;color:#111}' +
+          '.wbf-c20 p{margin:0 0 12px;color:#374151}' +
+          '.wbf-c20 .wbf-app{left:0;right:0;top:0;border-radius:0;padding:10px 46px 10px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 10px rgba(0,0,0,.2)}' +
+          '.wbf-c20 .wbf-icon{width:40px;height:40px;border-radius:10px;background:' + c + ';color:' + ink + ';display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;flex:none}' +
+          '.wbf-c20 .wbf-app span{flex:1}.wbf-c20 .wbf-app small{display:block;color:#6b7280;font-size:12px}' +
+          '.wbf-c20 .wbf-cookie{left:16px;right:16px;bottom:72px;max-width:980px;margin:0 auto;display:flex;gap:18px;align-items:flex-end}' +
+          '.wbf-c20 .wbf-cookie div{flex:1}.wbf-c20 .wbf-cookie nav{display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:180px}' +
+          '.wbf-c20 .wbf-shade{position:absolute;inset:0;background:rgba(17,24,39,.55);pointer-events:auto}' +
+          '.wbf-c20 .wbf-modal{left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 140px);overflow:auto}' +
+          '.wbf-c20 .wbf-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:13px}' +
+          '.wbf-c20 .wbf-row b{font-weight:600}.wbf-c20 .wbf-row small{display:block;color:#6b7280;font-size:11px}' +
+          '.wbf-c20 .wbf-sw{pointer-events:auto;width:38px;height:22px;border-radius:11px;background:' + c + ';position:relative;flex:none;cursor:pointer;border:0;padding:0}' +
+          '.wbf-c20 .wbf-sw::after{content:"";position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff}' +
+          '.wbf-c20 .wbf-sw[aria-checked=false]{background:#cbd5e1}.wbf-c20 .wbf-sw[aria-checked=false]::after{right:auto;left:2px}' +
+          '.wbf-c20 .wbf-news input{width:100%;border:1px solid #d1d5db;border-radius:6px;padding:10px 12px;margin:0 0 10px;pointer-events:auto;background:#fff}' +
+          '.wbf-c20 .wbf-bell{left:16px;top:76px;width:340px;display:flex;gap:12px}' +
+          '.wbf-c20 .wbf-chat{right:20px;bottom:76px;width:290px}.wbf-c20 .wbf-bub{position:absolute;right:20px;bottom:76px;width:56px;height:56px;border-radius:50%;background:' + c + ';color:' + ink + ';display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 6px 20px rgba(0,0,0,.3);pointer-events:auto;cursor:pointer}' +
+          '.wbf-c20 .wbf-dot{position:absolute;right:-2px;top:-2px;background:#e11d48;color:#fff;border-radius:10px;font-size:11px;font-weight:700;padding:1px 6px}' +
+          '.wbf-c20 .wbf-vid{left:20px;bottom:76px;width:300px;padding:0;overflow:hidden}' +
+          '.wbf-c20 .wbf-screen{height:168px;background:linear-gradient(120deg,#0f172a,' + c + ',#0f172a);background-size:300% 100%;animation:wbfRainbow 6s linear infinite;display:flex;align-items:flex-end;justify-content:space-between;padding:8px 10px;color:#fff;font-size:12px}' +
+          '.wbf-c20 .wbf-vid p{padding:8px 12px;margin:0;font-size:12px}' +
+          '.wbf-c20 .wbf-pay{left:0;right:0;bottom:0;border-radius:16px 16px 0 0;padding:26px 24px 80px;text-align:center}' +
+          '.wbf-c20 .wbf-fade{position:absolute;left:0;right:0;bottom:0;height:70vh;background:linear-gradient(transparent,#fff 60%);pointer-events:auto}' +
+          '.wbf-c20 .wbf-tally{right:14px;top:70px;padding:6px 12px;border-radius:20px;background:#111827;color:#fff;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.3)}' +
+          '.wbf-c20 .wbf-tally *{color:#fff}' +
+          '';
+      },
+      build: function (T) {
+        var L = el('div', 'wbf-keep wbf-layer wbf-c20'); doc.body.appendChild(L);
+        var partners = num(600 + hash(host) % 1200), done = 0, TOTAL = 7, timers = [];
+        function later(f, ms) { var t = setTimeout(f, calm ? Math.min(ms, 300) : ms); timers.push(t); }
+        eraCleanups.push(function () { timers.forEach(clearTimeout); w.removeEventListener('scroll', onScroll); });
+        var tally = el('div', 'wbf-box wbf-tally'); L.appendChild(tally);
+        function count() { done++; tally.textContent = 'Interruptions dismissed: ' + done + ' of ' + TOTAL + (done >= TOTAL ? ' \u2014 you may now read' : ''); }
+        tally.textContent = 'Interruptions dismissed: 0 of ' + TOTAL;
+        function box(cls, html) { var b = el('div', 'wbf-box ' + cls, html); L.appendChild(b); return quiet(b); }
+        function gone(b) { if (b.parentNode) { b.parentNode.removeChild(b); count(); } }
+        function x(b, then) { var k = el('button', 'wbf-x', '\u00d7'); k.type = 'button'; k.setAttribute('aria-label', 'Close'); k.addEventListener('click', function () { gone(b); if (then) then(); }); b.appendChild(k); }
+        var letter = esc(PAGE.site.charAt(0).toUpperCase());
+
+        // 1. open in the app
+        var app = box('wbf-app', '<div class="wbf-icon">' + letter + '</div><span><b>' + esc(PAGE.site) + '</b><small>Open in the app for a better experience</small></span>');
+        var open = el('button', 'wbf-go', 'OPEN'); open.type = 'button'; open.addEventListener('click', function () { open.textContent = 'Not installed'; }); app.appendChild(open); x(app);
+
+        // 2. cookies: accepting takes one click; refusing takes a dialog and every switch
+        var ck = box('wbf-cookie', '<div><h4>We value your privacy</h4><p>We and our ' + partners + ' partners store and access information on your device, such as cookies, and process personal data, such as unique identifiers, for personalised ads and content, ad and content measurement, audience research and services development. With your permission we and our partners may use precise geolocation data.</p></div><nav></nav>');
+        var acc = el('button', 'wbf-go', 'Accept all'); acc.type = 'button';
+        var man = el('button', 'wbf-meh', 'Manage options'); man.type = 'button';
+        ck.querySelector('nav').appendChild(acc); ck.querySelector('nav').appendChild(man);
+        acc.addEventListener('click', function () { gone(ck); });
+        man.addEventListener('click', function () {
+          var shade = el('div', 'wbf-shade'); L.appendChild(shade);
+          var purposes = ['Store and/or access information on a device', 'Use limited data to select advertising', 'Create profiles for personalised advertising', 'Use profiles to select personalised advertising', 'Create profiles to personalise content', 'Use profiles to select personalised content', 'Measure advertising performance', 'Measure content performance', 'Understand audiences through statistics', 'Develop and improve services', 'Use limited data to select content', 'Ensure security, prevent and detect fraud', 'Deliver and present advertising and content', 'Match and combine data from other sources', 'Link different devices', 'Identify devices based on information transmitted automatically'];
+          var m = box('wbf-modal', '<h4>Privacy preferences</h4><p>Your choices apply to ' + partners + ' vendors. Some vendors process your data on the basis of <b>legitimate interest</b>, which you can object to below. Scroll to the end to confirm.</p>');
+          purposes.forEach(function (pp, i) {
+            var r = el('div', 'wbf-row', '<span><b></b><small>' + (i % 3 === 2 ? 'Legitimate interest' : 'Consent') + ' \u00b7 ' + (40 + hash(pp) % 700) + ' vendors</small></span>');
+            r.querySelector('b').textContent = pp;
+            var sw = el('button', 'wbf-sw'); sw.type = 'button'; sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', 'true'); sw.setAttribute('aria-label', pp);
+            sw.addEventListener('click', function () { sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') === 'true' ? 'false' : 'true'); });
+            r.appendChild(sw); m.appendChild(r);
+          });
+          var row = el('p', '', ''); row.style.cssText = 'margin-top:14px;display:flex;gap:8px;justify-content:space-between';
+          var conf = el('button', 'wbf-go', 'Confirm my choices'); conf.type = 'button';
+          var all = el('button', 'wbf-meh', 'Object to all'); all.type = 'button';
+          all.addEventListener('click', function () { Array.prototype.forEach.call(m.querySelectorAll('.wbf-sw'), function (s2) { s2.setAttribute('aria-checked', 'false'); }); });
+          conf.addEventListener('click', function () { m.parentNode.removeChild(m); shade.parentNode.removeChild(shade); gone(ck); });
+          row.appendChild(all); row.appendChild(conf); m.appendChild(row);
+        });
+
+        // 3. the newsletter, a few seconds in
+        later(function () {
+          var shade = el('div', 'wbf-shade'); L.appendChild(shade);
+          var nl = box('wbf-modal wbf-news', '<h4>Don\u2019t miss a thing</h4><p>Get the best of ' + esc(PAGE.site) + ' in your inbox, every day. Plus partner offers we think you\u2019ll love.</p><form><input type="email" placeholder="Your email address" aria-label="Email address"><button class="wbf-go" type="submit" style="width:100%">Sign me up</button></form>');
+          var no = el('button', 'wbf-meh', 'No thanks, I prefer not to be informed'); no.type = 'button'; nl.appendChild(no);
+          function close() { if (shade.parentNode) shade.parentNode.removeChild(shade); gone(nl); later(bell, 1500); }
+          nl.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); nl.querySelector('p').textContent = 'Nothing was sent. This is 2020 as a museum piece.'; later(close, 1400); });
+          no.addEventListener('click', close); x(nl, function () { if (shade.parentNode) shade.parentNode.removeChild(shade); later(bell, 1500); });
+        }, 5000);
+
+        // 4. notifications, asked for by the page itself
+        function bell() {
+          var b = box('wbf-bell', '<div class="wbf-icon">\uD83D\uDD14</div><div><h4>Stay in the loop?</h4><p>' + esc(PAGE.site) + ' would like to send you breaking updates.</p></div>');
+          var row = el('div', ''); row.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-top:4px';
+          var l8 = el('button', 'wbf-meh', 'Maybe later'); l8.type = 'button'; var ok = el('button', 'wbf-go', 'Yes, notify me'); ok.type = 'button';
+          l8.addEventListener('click', function () { gone(b); }); ok.addEventListener('click', function () { b.querySelector('p').textContent = 'Nothing will arrive: this is only a picture of 2020.'; later(function () { gone(b); }, 1400); });
+          row.appendChild(l8); row.appendChild(ok); b.lastChild.appendChild(row);
+        }
+
+        // 5. the chat bubble
+        later(function () {
+          var bub = el('div', 'wbf-bub', '\uD83D\uDCAC<span class="wbf-dot">1</span>'); L.appendChild(bub);
+          var chat = box('wbf-chat', '<h4>\uD83D\uDC4B Hi there!</h4><p>Have any questions? I\u2019m here to help.</p>'); chat.style.setProperty('bottom', '144px', 'important');
+          x(chat);
+          bub.addEventListener('click', function () {
+            if (chat.parentNode) chat.querySelector('p').textContent = 'Thanks! An agent will be with you in 3\u20135 business days.';
+            else if (bub.parentNode) bub.parentNode.removeChild(bub);
+          });
+        }, 9000);
+
+        // 6 and 7. once you start reading: a video that follows you, then the paywall
+        var vidShown = false, payShown = false;
+        function onScroll() {
+          var y = w.scrollY;
+          if (!vidShown && y > 300) {
+            vidShown = true;
+            var v = box('wbf-vid', '<div class="wbf-screen"><span>\uD83D\uDD07 Sponsored</span><span class="wbf-t">0:15</span></div><p>Up next: you won\u2019t believe what happens</p>');
+            var s = 15, t2 = setInterval(function () { s = s > 0 ? s - 1 : 15; var tt = v.querySelector('.wbf-t'); if (tt) tt.textContent = '0:' + two(s); }, 1000);
+            eraCleanups.push(function () { clearInterval(t2); });
+            x(v, function () { clearInterval(t2); });
+          }
+          if (!payShown && y > w.innerHeight * 1.2) {
+            payShown = true;
+            var fade = el('div', 'wbf-fade'); L.appendChild(fade);
+            var pay = box('wbf-pay', '<h4>You\u2019ve read 3 of 3 free articles this month</h4><p>Subscribe for just $1 a week.* Cancel anytime.<br><small style="font-size:11px;color:#6b7280">*Billed as $4 every 4 weeks for the first year, then $25 every 4 weeks. Cancellation by phone, weekdays.</small></p>');
+            var sub = el('button', 'wbf-go', 'Subscribe now'); sub.type = 'button'; sub.addEventListener('click', function () { pay.querySelector('p').textContent = 'No payment here. This is a museum piece.'; });
+            var nn = el('button', 'wbf-meh', 'Not now'); nn.type = 'button';
+            nn.addEventListener('click', function () { if (fade.parentNode) fade.parentNode.removeChild(fade); gone(pay); });
+            pay.appendChild(sub); pay.appendChild(doc.createElement('br')); pay.appendChild(nn);
+          }
+        }
+        w.addEventListener('scroll', onScroll, { passive: true });
+      } }
+  ]
+});
+
+// ===== 65-now.js =====
+// ---- The present ------------------------------------------------------------------------------------
 // Now: the page as its authors shipped it. The dial stays so you can leave again.
 era({
   id: 'now', year: NOWD.getFullYear(), label: 'NOW', name: 'The present',
   styles: [{ id: 'asis', name: 'As shipped', css: function () { return ''; }, build: function () {} }]
 });
 
-// ===== 59-era-2030.js =====
+// ===== 66-era-2030.js =====
 // ---- 2030: a guess. You no longer read the page; something reads it and tells you. ------------------
 // Everything here is built by rule from the page's own headings, links and buttons. No AI is used.
 // The four styles are four ways that one idea could go, extrapolated from where pages have been
@@ -2533,7 +3398,7 @@ era({
   ]
 });
 
-// ===== 60-era-2040.js =====
+// ===== 67-era-2040.js =====
 // ---- 2040: a guess. Pages are written for software; people are told what happened. -------------------
 // Four ways of being told. All of them put the page away; each will show it to you if you ask.
 
@@ -2705,7 +3570,7 @@ era({
   ]
 });
 
-// ===== 61-era-2126.js =====
+// ===== 68-era-2126.js =====
 // ---- 2126: a guess a century out. There is no page, no site, and probably no screen. -----------------
 // What a publisher has to say reaches you some other way: as something overhead, something you find
 // you already know, the weather of a place, or a single mark. A 2026 screen can only draw a picture

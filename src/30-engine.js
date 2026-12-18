@@ -83,6 +83,7 @@ var TOPCSS =
   'html[data-wbf-dither="websafe"] img[data-wbf-pic]{filter:url(#wbf-websafe);image-rendering:pixelated}' +
   'html[data-wbf-dither="ansi"] img[data-wbf-pic]{filter:url(#wbf-ansi);image-rendering:pixelated}' +
   'html[data-wbf-dither="gray"] img[data-wbf-pic]{filter:url(#wbf-gray);image-rendering:pixelated}' +
+  'html[data-wbf-dither="plato"] img[data-wbf-pic]{filter:url(#wbf-plato);image-rendering:pixelated}' +
   '.wbf-blink{animation:wbfBlink 1s steps(1) infinite}' +
   'html.wbf-calm .wbf-blink,html.wbf-calm .wbf-marquee span,html.wbf-calm img[data-wbf-pic]{animation:none}' +
   '.wbf-marquee{overflow:hidden;white-space:nowrap}' +
@@ -105,7 +106,12 @@ function ditherFilter(id, n, amp, gray) {
 var defs = el('div', 'wbf-keep');
 defs.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
 defs.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">' +
-  ditherFilter('wbf-websafe', 6, 0.3, false) + ditherFilter('wbf-ansi', 2, 1.5, false) + ditherFilter('wbf-gray', 4, 0.45, true) + '</svg>';
+  ditherFilter('wbf-websafe', 6, 0.3, false) + ditherFilter('wbf-ansi', 2, 1.5, false) + ditherFilter('wbf-gray', 4, 0.45, true) +
+  // a plasma panel: one colour, on or off
+  '<filter id="wbf-plato" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0" result="g"/>' +
+  '<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="3" result="n"/><feComposite in="g" in2="n" operator="arithmetic" k1="0" k2="1" k3="0.9" k4="-0.45" result="d"/>' +
+  '<feComponentTransfer in="d" result="b"><feFuncR type="discrete" tableValues="0 1"/><feFuncG type="discrete" tableValues="0 1"/><feFuncB type="discrete" tableValues="0 1"/></feComponentTransfer>' +
+  '<feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0.55 0 0 0 0  0.1 0 0 0 0  0 0 0 0 1"/></filter>' + '</svg>';
 root.appendChild(defs);
 cleanups.push(function () { if (defs.parentNode) defs.parentNode.removeChild(defs); });
 
@@ -192,6 +198,15 @@ function applyStyle(E, S, first) {
   if (wait && wait.parentNode) wait.parentNode.removeChild(wait);
   if (E.id === 'now') {                                  // the present: the page exactly as it is
     style.textContent = '';
+    if (bar) bar.update();
+    return;
+  }
+  if (prop('raw')) {                                     // the page as it is, with things laid over it
+    style.textContent = KEYFRAMES + '@layer wbftop{' + I(prop('css').call(S)) + '}';
+    TOP = el('div', 'wbf-keep wbf-top'); SIDE = el('div', 'wbf-keep wbf-side'); FOOT = el('div', 'wbf-keep wbf-foot');
+    try { prop('build').call(S, { top: TOP, side: SIDE, foot: FOOT }); } catch (e) { if (w.console) console.warn('Delorean:', e); }
+    var rt = prop('title'); doc.title = rt ? rt.call(S, origTitle) : origTitle;
+    if (snd.on) { if (E.year < 1993) stopMusic(); else playMusic(prop('tune') || 'ambient'); }
     if (bar) bar.update();
     return;
   }

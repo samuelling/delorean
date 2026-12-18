@@ -7,7 +7,7 @@ const DEFAULTS = {
   // Live mode leaves these alone from the start: mail, calendars, documents, and this assistant.
   exclude: ['claude.ai', 'mail.google.com', 'calendar.google.com', 'docs.google.com', 'accounts.google.com', 'outlook.office.com', 'outlook.office365.com', 'outlook.live.com']
 };
-const LABEL = { bbs: '1985', mosaic: '1993', netscape: '1996', geocities: '1999', portal: '2002', profile: '2006', web2: '2009', flat: '2014', now: 'NOW', answer: '2030', agent: '2040', after: '2126' };
+const LABEL = { archive: '1934', teletype: '1969', plato: '1973', phone: '2000', skeuo: '2011', consent: '2020', bbs: '1985', mosaic: '1993', netscape: '1996', geocities: '1999', portal: '2002', profile: '2006', web2: '2009', flat: '2014', now: 'NOW', answer: '2030', agent: '2040', after: '2126' };
 const AUTO_ID = 'wbf-auto';
 let eraTimer = null;
 const ALL_SITES = ['http://*/*', 'https://*/*'];

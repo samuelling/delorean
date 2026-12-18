@@ -79,6 +79,60 @@ era({
       build: function (T) {
         T.top.appendChild(el('div', 'wbf-tbar', '<span>' + esc(clip(PAGE.title, 52)) + '</span><span>(p1 of ' + Math.max(1, Math.round(PAGE.words / 400)) + ')</span>'));
         T.foot.appendChild(el('div', 'wbf-keys', 'Arrow keys: Up and Down to move. Right to follow a link; Left to go back.<br><b>H</b>elp <b>O</b>ptions <b>P</b>rint <b>G</b>o <b>M</b>ain screen <b>Q</b>uit <b>/</b>=search'));
+      } },
+    // A dial-up service with pictures: chunky colour graphics, a command bar, and an ad across the bottom.
+    { id: 'service', name: 'Dial-up service with pictures', fits: ['shop', 'media', 'social'], dither: 'websafe', dialup: true,
+      title: function () { return 'HIGHLIGHTS: ' + PAGE.site; },
+      css: function () {
+        return 'html{background:#000}' +
+          'body{background:#1d3f93;color:#fff;font-family:"Arial Rounded MT Bold","Arial Black",Verdana,Arial,sans-serif;font-size:15px;line-height:1.4;max-width:680px;padding:0 0 calc(20vh + 60px);margin:0 auto;min-height:100vh}' +
+          'body>*:not(.wbf-keep){margin-left:18px;margin-right:18px}' +
+          'h1,h2,h3{font-family:inherit;color:#1d3f93;background:#ffe14a;padding:4px 12px;margin:18px 0 8px;border-left:10px solid #e8352b}h1{font-size:22px}h2{font-size:18px}h3{font-size:16px}h4,h5,h6{color:#ffe14a;font-size:15px}' +
+          'h1 a:link,h2 a:link,h3 a:link,h1 a:visited,h2 a:visited,h3 a:visited{color:#1d3f93}' +
+          'a:link,a:visited,a:link *,a:visited *{color:#ffe14a;text-decoration:none;border-bottom:2px solid #ffe14a}a:hover{background:#ffe14a;color:#1d3f93}' +
+          'p,li{color:#fff}b,strong{color:#9fe0ff}' +
+          'img[data-wbf-pic]{max-width:min(100%,280px);border:4px solid #fff;margin:10px auto;image-rendering:pixelated}' +
+          'ul{list-style:none;padding-left:1.2em}li::before{content:"\\25A0  ";color:#e8352b}' +
+          'table{border:3px solid #ffe14a}td,th{border:1px solid #4c6cc0}hr{border:0;height:6px;background:repeating-linear-gradient(90deg,#e8352b 0 30px,#ffe14a 30px 60px,#2bb24c 60px 90px);margin:16px 0}' +
+          'button,input[type=submit],input[type=button]{background:#e8352b;color:#fff;border:2px solid #fff;font:bold 13px Arial,sans-serif;padding:3px 10px}' +
+          'input,textarea,select{background:#fff;color:#000;border:2px solid #ffe14a;font:bold 14px Arial,sans-serif}iframe,video{display:none}svg{max-width:20px;max-height:20px}' +
+          '.wbf-top{margin:0 0 14px}' +
+          '.wbf-pt{display:flex;align-items:stretch;height:74px;background:#fff}' +
+          '.wbf-pt i{flex:1;background:#e8352b}.wbf-pt i:nth-child(2){background:#ffe14a}.wbf-pt i:nth-child(3){background:#2bb24c}.wbf-pt i:nth-child(4){background:#1d3f93}' +
+          '.wbf-pt b{flex:6;display:flex;align-items:center;justify-content:center;font:900 30px "Arial Black",Arial,sans-serif;color:#1d3f93;letter-spacing:1px;text-transform:uppercase;background:#fff;padding:0 10px;text-align:center}' +
+          '.wbf-pbar{display:flex;justify-content:space-between;background:#0b1f52;color:#9fe0ff;font:bold 12px Arial,sans-serif;padding:4px 12px}' +
+          '.wbf-jump{display:flex;gap:6px;align-items:center;padding:8px 18px;background:#14307a;font:bold 13px Arial,sans-serif}.wbf-jump input{width:180px}' +
+          '.wbf-cmd{position:fixed;left:50%;transform:translateX(-50%);bottom:20vh;width:min(680px,100vw);display:flex;background:#0b1f52;border-top:2px solid #ffe14a;z-index:4}' +
+          '.wbf-cmd button{flex:1;background:#0b1f52;color:#ffe14a;border:0;border-right:1px solid #2a4aa0;font:bold 11px Arial,sans-serif;letter-spacing:1px;padding:6px 0;cursor:pointer}.wbf-cmd button:hover{background:#ffe14a;color:#0b1f52}' +
+          '.wbf-ad{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(680px,100vw);height:20vh;background:#fff;color:#1d3f93;display:flex;align-items:center;gap:14px;padding:0 20px;z-index:4;border-top:4px solid #e8352b}' +
+          '.wbf-ad b{font:900 clamp(16px,2.6vw,24px)/1.1 "Arial Black",Arial,sans-serif;color:#e8352b;flex:1}.wbf-ad span{font:bold 12px Arial,sans-serif;color:#1d3f93;border:2px solid #1d3f93;padding:4px 8px;white-space:nowrap}' +
+          '.wbf-ad i{width:16vh;height:14vh;flex:none;background:conic-gradient(#e8352b 0 25%,#ffe14a 0 50%,#2bb24c 0 75%,#1d3f93 0)}' +
+          '.wbf-foot{display:none}';
+      },
+      build: function (T) {
+        var d = new Date();
+        T.top.appendChild(el('div', 'wbf-pt', '<i></i><i></i><b>' + esc(PAGE.site) + '</b><i></i><i></i>'));
+        T.top.appendChild(el('div', 'wbf-pbar', '<span>HIGHLIGHTS</span><span>' + DAYS[d.getDay()].toUpperCase().slice(0, 3) + ' ' + MONTHS[d.getMonth()].toUpperCase().slice(0, 3) + ' ' + d.getDate() + ' \u00b7 ' + (d.getHours() % 12 || 12) + ':' + two(d.getMinutes()) + (d.getHours() < 12 ? ' AM' : ' PM') + '</span>'));
+        var j = quiet(el('form', 'wbf-jump', 'JUMP word: <input type="text" aria-label="Jump word"> <button type="submit">GO</button>'));
+        j.addEventListener('submit', function (e) { e.preventDefault(); var q = j.querySelector('input').value.trim(); if (q && w.find) w.find(q); });
+        T.top.appendChild(j);
+        var cmd = el('div', 'wbf-cmd');
+        [['NEXT', 1], ['BACK', -1], ['MENU', 0], ['PATH', 2], ['JUMP', 3], ['HELP', 4], ['EXIT', 5]].forEach(function (k) {
+          var b = el('button', '', k[0]); b.type = 'button';
+          b.addEventListener('click', function () {
+            if (k[1] === 1 || k[1] === -1) w.scrollBy({ top: k[1] * w.innerHeight * 0.6, behavior: calm ? 'auto' : 'smooth' });
+            else if (k[1] === 0 || k[1] === 2) w.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+            else if (k[1] === 3) j.querySelector('input').focus();
+            else if (k[1] === 5 && w[KEY]) { w[KEY].off(); w[KEY] = null; tell({ type: 'wbf-off' }); }
+          });
+          cmd.appendChild(b);
+        });
+        T.foot.appendChild(cmd);
+        var ads = [['Order flowers by modem. Delivered tomorrow.', 'JUMP: FLOWERS'], ['Stock quotes, updated every 15 minutes!', 'JUMP: QUOTES'], ['Book your flight without leaving your chair.', 'JUMP: TRAVEL'], ['Send a letter to anyone else on the service. Free!', 'JUMP: MAIL']];
+        var ad = el('div', 'wbf-ad'), at = hash(host) % ads.length;
+        function showAd() { ad.innerHTML = '<i></i><b>' + esc(ads[at][0]) + '</b><span>' + esc(ads[at][1]) + '</span>'; at = (at + 1) % ads.length; }
+        showAd(); every(9000, showAd);
+        T.foot.appendChild(ad);
       } }
   ]
 });

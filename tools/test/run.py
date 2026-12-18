@@ -55,15 +55,14 @@ try:
         sw.evaluate("() => chrome.storage.sync.set({splash:false})")
         click_button(tid); pg.wait_for_timeout(400)
         eras = pg.evaluate("document.querySelector('.wbf-bar-host').shadowRoot.querySelectorAll('.ticks button').length")
-        check('dial: twelve stops', eras == 12, str(eras))
-        seen = []
-        for i in range(4): pg.keyboard.press('['); pg.wait_for_timeout(150)
-        seen.append(pg.evaluate(STATE)['era'])
-        check('dial: [ walks back to 1985', seen[-1] == 'bbs' and badge(tid) == '1985', f'{seen} {badge(tid)}')
-        order = ['bbs']
-        for i in range(11):
+        ORDER = ['archive','teletype','plato','bbs','mosaic','netscape','geocities','phone','portal','profile','web2','skeuo','flat','consent','now','answer','agent','after']
+        check('dial: eighteen stops', eras == 18, str(eras))
+        for i in range(6): pg.keyboard.press('['); pg.wait_for_timeout(150)
+        check('dial: [ walks back to 1934', pg.evaluate(STATE)['era'] == 'archive' and badge(tid) == '1934', f"{pg.evaluate(STATE)['era']} {badge(tid)}")
+        order = ['archive']
+        for i in range(17):
             pg.keyboard.press(']'); pg.wait_for_timeout(180); order.append(pg.evaluate(STATE)['era'])
-        check('dial: ] walks forward through every era in order', order == ['bbs','mosaic','netscape','geocities','portal','profile','web2','flat','now','answer','agent','after'], str(order))
+        check('dial: ] walks forward through every era in order', order == ORDER, str(order))
         pg.wait_for_timeout(900)
         check('dial: choice saved for next time', setting('era') == 'after' and badge(tid) == '2126', f"{setting('era')} {badge(tid)}")
         hidden = "getComputedStyle(document.querySelector('main')).display == 'none' || !document.querySelector('main').offsetParent"
@@ -79,10 +78,10 @@ try:
         check('now: page shown untouched, dial kept', pg.evaluate(STATE)['era'] == 'now' and not pg.evaluate(STATE)['on'] and pg.evaluate(STATE)['bar'])
 
         # 2b. Styles: matched to the kind of site, cycled with the backslash key, remembered per site
-        for i in range(8): pg.keyboard.press('['); pg.wait_for_timeout(150)
+        for i in range(11): pg.keyboard.press('['); pg.wait_for_timeout(150)
         s = pg.evaluate(STATE)
         check('styles: a news site is recognised and 1985 opens as teletext', s['kind'] == 'news' and s['era'] == 'bbs' and s['style'] == 'teletext', json.dumps(s))
-        for i in range(4): pg.keyboard.press(']'); pg.wait_for_timeout(150)
+        for i in range(5): pg.keyboard.press(']'); pg.wait_for_timeout(150)
         s = pg.evaluate(STATE)
         check('styles: 2002 opens as the news portal', s['era'] == 'portal' and s['style'] == 'news', json.dumps(s))
         label = "document.querySelector('.wbf-bar-host').shadowRoot.querySelector('.style').textContent"
@@ -101,8 +100,8 @@ try:
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         total = 0
-        for i in range(3): pg.keyboard.press('['); pg.wait_for_timeout(120)
-        for e in range(12):
+        for i in range(8): pg.keyboard.press('['); pg.wait_for_timeout(120)
+        for e in range(18):
             first = pg.evaluate(STATE)['style']; n = 0
             while True:
                 n += 1; total += 1
@@ -111,7 +110,7 @@ try:
                 pg.keyboard.press('\\'); pg.wait_for_timeout(120)
                 if pg.evaluate(STATE)['style'] == first or n > 8: break
             pg.keyboard.press(']'); pg.wait_for_timeout(150)
-        check('styles: all of them apply without an error or a sideways scrollbar', total >= 44 and not errs, f'{total} styles, {errs}')
+        check('styles: all of them apply without an error or a sideways scrollbar', total >= 60 and not errs, f'{total} styles, {errs}')
         pg.evaluate("document.querySelector('.wbf-bar-host').shadowRoot.querySelector('.quit').click()"); pg.wait_for_timeout(300)
         check('dial: X turns the filter off and clears the badge', pg.evaluate(LEFT) == 0 and badge(tid) == '', f'{pg.evaluate(LEFT)} {badge(tid)}')
         pg.close()

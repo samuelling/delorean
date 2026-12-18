@@ -6,14 +6,20 @@ It comes as a **Chrome extension** (one toolbar button, works everywhere) and as
 
 | Stop | Era | Styles (the first is the all-purpose one) |
 |---|---|---|
+| 1934 | Before computers | Card index (the Mundaneum, 1934) · Memex desk (after Vannevar Bush, 1945) |
+| 1969 | The page by wire | Teletype printout · Line-printer listing |
+| 1973 | PLATO | PLATO lesson · Notes file |
 | 1985 | Before the web | ANSI bulletin board · Phosphor terminal · Teletext · Online service |
-| 1993 | The first web | Grey browser page · Gopher menu · Text-mode browser |
-| 1996 | The web goes public | Company brochure · Textured home page · Frames site · Webzine |
+| 1993 | The first web | Grey browser page · Gopher menu · Text-mode browser · Dial-up service with pictures |
+| 1996 | The web goes public | Company brochure · Textured home page · Frames site · Webzine · Online service window |
 | 1999 | Personal home pages | Deep Space · Parchment · Hot Pink Argyle · Matrix Green · Sky and Clouds · Disco Checker |
+| 2000 | The phone web | Mono phone |
 | 2002 | The dot-com web | News portal · Online store · Web directory · Skip-intro company site · Message board |
 | 2006 | Profiles and blogs | Decorated profile · Default profile · Weblog · Video-sharing site |
 | 2009 | Web 2.0 | Glossy start-up · Social news · Microblog · Wiki article · Dark showroom |
+| 2011 | Skeuomorphism | Linen and leather · Yellow notepad · Wooden shelves |
 | 2014 | Flat design | Landing page · Paper cards · Long read · Start-screen tiles |
+| 2020 | The consent era | Everything at once: the page as it is, under a cookie banner, an app prompt, a newsletter, a notifications request, a chat bubble, a following video and a paywall |
 | NOW | The present | The page as shipped |
 | 2030 | The answer page | Briefing · Conversation · Voice · Spatial panes |
 | 2040 | The agent web | Agent receipt · Agent-to-agent log · Machine-readable page · One-line notice |
@@ -104,4 +110,4 @@ python3 tools/test/styles.py "$PWD" /tmp/shots https://example.com flat,after # 
 
 - A Safari build (the same extension wrapped with Apple's converter) and a Chrome Web Store listing
 - A page with its own address bar that shows any site through the dial, for phones
-- More stops and styles: 2018 dark-mode app, a 2004 photo-sharing site, a 1997 push channel
+- More stops and styles: a 2004 photo-sharing site, a 1997 push channel, Talkomatic chat for 1973

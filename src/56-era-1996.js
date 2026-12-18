@@ -123,6 +123,58 @@ era({
         T.foot.innerHTML = 'Talk back: webmaster@' + esc(PAGE.host) + ' \u00b7 Turn images on \u00b7 &copy; 1996 \u00b7 ';
         T.foot.appendChild(counter('color:#ffff33'));
         T.foot.appendChild(doc.createTextNode(' readers'));
+      } },
+    // The online service window: a grey window, a toolbar of big buttons, a keyword box and the mail.
+    { id: 'window', name: 'Online service window', fits: ['social', 'personal', 'shop'], side: 150, tune: 'homepage',
+      title: function () { return 'Welcome, Guest \u2014 ' + PAGE.site; },
+      css: function () {
+        return 'html{background:#008080}' +
+          'body{background:#c0c0c0;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.35;max-width:820px;padding:0 10px 46px;margin:18px auto 80px;border:2px outset #fff;box-shadow:2px 2px 0 #000}' +
+          'body>*:not(.wbf-keep){background:#fff;border-left:2px inset #808080;border-right:2px inset #808080;padding-left:12px;padding-right:12px}' +
+          'h1,h2,h3{font-family:Arial,Helvetica,sans-serif;color:#000080}h1{font-size:20px}h2{font-size:16px}h3{font-size:14px}h4,h5,h6{font-size:13px}' +
+          'a:link,a:link *{color:#0000ff;text-decoration:underline}a:visited,a:visited *{color:#800080}' +
+          'img[data-wbf-pic]{max-width:min(100%,280px);border:2px inset #808080;margin:8px auto}' +
+          'table{border:2px inset #808080}td,th{border:1px solid #c0c0c0}hr{border:0;border-top:1px solid #808080;border-bottom:1px solid #fff;height:0;margin:8px 0;background:none}' +
+          'button,input[type=submit],input[type=button]{background:#c0c0c0;color:#000;border:2px outset #fff;font:12px Arial,sans-serif;padding:2px 10px}' +
+          'input,textarea,select{background:#fff;color:#000;border:2px inset #808080;font:12px Arial,sans-serif}iframe,video{display:none}svg{max-width:18px;max-height:18px}' +
+          '.wbf-top{margin:0 -10px 8px}' +
+          '.wbf-tbar{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(90deg,#000080,#1084d0);color:#fff;font:bold 12px Arial,sans-serif;padding:3px 4px 3px 8px}' +
+          '.wbf-tbar span{display:flex;gap:2px}.wbf-tbar i{display:inline-block;width:16px;height:14px;background:#c0c0c0;border:1px outset #fff;color:#000;font:bold 10px/12px Arial;text-align:center;font-style:normal}' +
+          '.wbf-tools{display:flex;flex-wrap:wrap;gap:2px;padding:4px;border-bottom:2px groove #fff}' +
+          '.wbf-tools button{display:flex;flex-direction:column;align-items:center;gap:2px;width:62px;padding:3px 0;font-size:10px;background:#c0c0c0;border:1px solid transparent;cursor:pointer}' +
+          '.wbf-tools button:hover{border:1px outset #fff}.wbf-tools b{display:block;width:24px;height:20px;border:1px solid #000;border-radius:3px}' +
+          '.wbf-kw{display:flex;gap:6px;align-items:center;padding:5px 8px;font:bold 12px Arial,sans-serif}.wbf-kw input{width:220px}' +
+          '.wbf-mail{display:flex;align-items:center;gap:10px;margin:6px 8px;padding:6px 10px;background:#ffffe1;border:1px solid #808080;font:bold 13px Arial,sans-serif;cursor:pointer}' +
+          '.wbf-side h6{font:bold 11px Arial,sans-serif;margin:0 0 4px}.wbf-side ul{list-style:none;margin:0;padding:0}.wbf-side li{margin:0 0 3px}' +
+          '.wbf-side a:link,.wbf-side a:visited{display:block;padding:5px 6px;border:2px outset #fff;color:#fff;font:bold 11px Arial,sans-serif;text-decoration:none;text-shadow:1px 1px 0 rgba(0,0,0,.5)}' +
+          '.wbf-side li:nth-child(6n+1) a{background:#c0392b}.wbf-side li:nth-child(6n+2) a{background:#2b6cb0}.wbf-side li:nth-child(6n+3) a{background:#2f855a}.wbf-side li:nth-child(6n+4) a{background:#b7791f}.wbf-side li:nth-child(6n+5) a{background:#6b46c1}.wbf-side li:nth-child(6n) a{background:#319795}' +
+          '.wbf-foot{position:fixed;left:50%;transform:translateX(-50%);bottom:58px;width:min(820px,100vw);background:#c0c0c0;border:2px outset #fff;display:flex;justify-content:space-between;padding:2px 8px;font:11px Arial,sans-serif;z-index:3}' +
+          '.wbf-foot span{border:1px inset #808080;padding:0 8px}';
+      },
+      build: function (T) {
+        T.top.appendChild(el('div', 'wbf-tbar', '<span>Welcome, Guest</span><span><i>_</i><i>\u25A1</i><i>\u00d7</i></span>'));
+        var tools = el('div', 'wbf-tools');
+        [['Read', '#e8d36a'], ['Write', '#f3f3f3'], ['Print', '#9aa3b0'], ['My Files', '#d9a441'], ['Favorites', '#e05a4f'], ['Internet', '#4a8fd6'], ['Channels', '#56b36a'], ['People', '#c48ad8'], ['Weather', '#79c2e8']].forEach(function (t) {
+          var b = el('button', '', '<b style="background:' + t[1] + '"></b>' + t[0]); b.type = 'button'; tools.appendChild(b);
+        });
+        T.top.appendChild(tools);
+        var kw = quiet(el('form', 'wbf-kw', 'Keyword: <input type="text" aria-label="Keyword"> <button type="submit">Go</button>'));
+        kw.addEventListener('submit', function (e) { e.preventDefault(); var q = kw.querySelector('input').value.trim(); if (q && w.find) w.find(q); });
+        T.top.appendChild(kw);
+        var mail = el('div', 'wbf-mail'); mail.appendChild(sprite(22, 16, 2, ART.mail, 'Mail'));
+        mail.appendChild(el('span', '', 'New mail is waiting! Click to hear it.'));
+        mail.addEventListener('click', function () {
+          if (w.speechSynthesis && w.SpeechSynthesisUtterance) { try { w.speechSynthesis.cancel(); w.speechSynthesis.speak(new w.SpeechSynthesisUtterance('Welcome! You have new mail.')); } catch (e) {} }
+          mail.lastChild.textContent = '1 new message: \u201cRe: re: fwd: funny!!\u201d';
+        });
+        T.top.appendChild(mail);
+        var nav = navList('', 12);
+        if (nav) { T.side.appendChild(el('h6', '', 'Channels')); T.side.appendChild(nav); }
+        var t0 = Date.now(), st = el('span', '');
+        function tick() { var s = Math.floor((Date.now() - t0) / 1000); st.textContent = 'Online time ' + Math.floor(s / 3600) + ':' + two(Math.floor(s / 60) % 60) + ':' + two(s % 60); }
+        tick(); every(1000, tick);
+        T.foot.appendChild(el('span', '', 'Connected at 28,800 bps'));
+        T.foot.appendChild(st);
       } }
   ]
 });

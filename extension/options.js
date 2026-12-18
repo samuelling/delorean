@@ -8,9 +8,11 @@ const ALL_SITES = { origins: ['http://*/*', 'https://*/*'] };
 
 // Ids and labels must match the eras in wayback.js
 const ERAS = [
-  ['bbs', '1985', 'Before the web'], ['mosaic', '1993', 'The first web'], ['netscape', '1996', 'The web goes public'], ['geocities', '1999', 'Personal home pages'],
-  ['portal', '2002', 'The dot-com web'], ['profile', '2006', 'Profiles and blogs'], ['web2', '2009', 'Web 2.0'], ['flat', '2014', 'Flat design'],
-  ['now', 'NOW', 'The present'], ['answer', '2030', 'The answer page'], ['agent', '2040', 'The agent web'], ['after', '2126', 'After the page']
+  ['archive', '1934', 'Before computers'], ['teletype', '1969', 'The page by wire'], ['plato', '1973', 'PLATO'], ['bbs', '1985', 'Before the web'],
+  ['mosaic', '1993', 'The first web'], ['netscape', '1996', 'The web goes public'], ['geocities', '1999', 'Personal home pages'], ['phone', '2000', 'The phone web'],
+  ['portal', '2002', 'The dot-com web'], ['profile', '2006', 'Profiles and blogs'], ['web2', '2009', 'Web 2.0'], ['skeuo', '2011', 'Skeuomorphism'],
+  ['flat', '2014', 'Flat design'], ['consent', '2020', 'The consent era'], ['now', 'NOW', 'The present'], ['answer', '2030', 'The answer page'],
+  ['agent', '2040', 'The agent web'], ['after', '2126', 'After the page']
 ];
 const VARIETY = [
   ['match', 'Match the site', 'A news site opens as a news portal, a code site as a terminal, and so on.'],
