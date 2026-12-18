@@ -231,9 +231,7 @@ function gatherActions() {
   for (var i = 0; i < heads.length; i++) {
     var h = heads[i];
     if (h.closest('.wbf-keep') || h.closest('main, article, section, [data-wbf-hide]')) continue;
-    var long = false, ps = h.querySelectorAll('p');
-    for (var j = 0; j < ps.length; j++) if ((ps[j].textContent || '').trim().length > 80) long = true;
-    if (!long) mark(h, 'data-wbf-head');
+    if ((h.innerText || '').trim().length < 700) mark(h, 'data-wbf-head');       // visible text only: a banner, not an article header
     break;
   }
 })();
@@ -293,13 +291,16 @@ var FIRE = (function () {           // black -> red -> orange -> yellow -> white
 var ART = {
   // The classic demo-scene fire: heat rises from the bottom row and cools as it goes.
   fire: function (g, f, W, H, st) {
-    if (!st.b) { st.b = new Uint8Array(W * H); }
-    var b = st.b, x, y;
-    for (x = 0; x < W; x++) b[(H - 1) * W + x] = 36;
-    for (y = 1; y < H; y++) for (x = 0; x < W; x++) {
-      var src = y * W + x, r = (Math.random() * 3) | 0, dst = src - W - r + 1;
-      if (dst < 0) dst = 0;
-      b[dst] = Math.max(0, b[src] - (r & 1) - ((Math.random() * 4.6) | 0));
+    var x, y, rounds = 1;
+    if (!st.b) { st.b = new Uint8Array(W * H); rounds = H + 6; }               // start already burning
+    var b = st.b;
+    while (rounds--) {
+      for (x = 0; x < W; x++) b[(H - 1) * W + x] = 36;
+      for (y = 1; y < H; y++) for (x = 0; x < W; x++) {
+        var src = y * W + x, r = (Math.random() * 3) | 0, dst = src - W - r + 1;
+        if (dst < 0) dst = 0;
+        b[dst] = Math.max(0, b[src] - (r & 1) - ((Math.random() * 4.6) | 0));
+      }
     }
     g.clearRect(0, 0, W, H);
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) { var v = b[y * W + x]; if (v > 2) { g.fillStyle = FIRE[v]; g.fillRect(x, y, 1, 1); } }

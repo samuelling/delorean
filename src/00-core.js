@@ -223,9 +223,7 @@ function gatherActions() {
   for (var i = 0; i < heads.length; i++) {
     var h = heads[i];
     if (h.closest('.wbf-keep') || h.closest('main, article, section, [data-wbf-hide]')) continue;
-    var long = false, ps = h.querySelectorAll('p');
-    for (var j = 0; j < ps.length; j++) if ((ps[j].textContent || '').trim().length > 80) long = true;
-    if (!long) mark(h, 'data-wbf-head');
+    if ((h.innerText || '').trim().length < 700) mark(h, 'data-wbf-head');       // visible text only: a banner, not an article header
     break;
   }
 })();
