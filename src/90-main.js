@@ -6,10 +6,19 @@ bar = makeBar();
 var rescans = 0, pending = null;
 function rescan() {
   pending = null;
-  if (rescans++ > 20) return;
+  if (rescans++ > 150) return;                          // pages that keep loading as you scroll
   var was = style.disabled;
   style.disabled = true;
-  try { scan(doc.body, true); } catch (e) {}
+  try {
+    // let out anything the page has shown since it was noted as hidden
+    for (var i = noneList.length - 1; i >= 0; i--) {
+      var n = noneList[i];
+      n.removeAttribute('data-wbf-none');
+      if (!n.isConnected || w.getComputedStyle(n).display === 'none') { if (n.isConnected) n.setAttribute('data-wbf-none', '1'); else noneList.splice(i, 1); }
+      else { noneList.splice(i, 1); seenSet.delete(n); }
+    }
+    scan(doc.body, true);
+  } catch (e) {}
   style.disabled = was;
 }
 if (w.MutationObserver) {

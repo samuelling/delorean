@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Fixture Mart: Online Shopping</title>
+<meta property="og:site_name" content="Fixture Mart">
+<!-- A stand-in for a big online store, built from the patterns that trip a restyler:
+     menus hidden with display:none (including !important utility classes on list items), a hidden
+     table, carousels of dozens of product tiles, four-picture cards in a grid, and rows that load
+     as you scroll. Text that must never appear says SECRET. -->
+<style>
+  body{margin:0;font:14px Arial,sans-serif;background:#e3e6e6}
+  .aok-hidden{display:none !important}
+  .belt{display:flex;gap:12px;align-items:center;background:#131921;color:#fff;padding:8px 14px}
+  .belt a{color:#fff}
+  .flyout{display:none;position:absolute;top:44px;left:0;background:#fff;width:300px}
+  .subnav{display:flex;gap:10px;background:#232f3e;padding:6px 14px}.subnav a{color:#fff;text-decoration:none}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:16px}
+  .card{background:#fff;padding:12px}.quad{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .quad div{font-size:12px}.quad img{width:100%}
+  .row{background:#fff;margin:16px;padding:12px}.viewport{overflow:hidden}
+  .carousel{display:flex;gap:12px;list-style:none;margin:0;padding:0;width:max-content}
+  .carousel li{width:160px}.carousel img{width:160px;height:160px}
+  .price{color:#b12704;font-weight:bold}
+</style></head><body>
+<header class="belt"><b>Fixture Mart</b> <a href="#">Deliver to Boston</a>
+  <form role="search"><input type="text" aria-label="Search"><button>Go</button></form>
+  <a href="#">Account &amp; Lists</a> <a href="#">Returns &amp; Orders</a> <a href="#">Cart</a>
+  <div class="flyout" id="nav-flyout"><ul><li><a href="#">SECRET flyout: Your Orders</a></li><li><a href="#">SECRET flyout: Your Lists</a></li></ul></div>
+</header>
+<nav class="subnav" aria-label="Departments"><a href="/books">Books</a><a href="/electronics">Electronics</a><a href="/home">Home &amp; Kitchen</a><a href="/toys">Toys &amp; Games</a><a href="/grocery">Grocery</a><a href="/deals">Today's Deals</a></nav>
+<main>
+  <ul class="hmenu">
+    <li><a href="#">Shop by Department</a></li>
+    <li class="aok-hidden"><a href="#">SECRET hidden list item one</a></li>
+    <li class="aok-hidden"><a href="#">SECRET hidden list item two</a></li>
+  </ul>
+  <table style="display:none"><tr><td>SECRET hidden table cell</td></tr></table>
+  <div class="cards" id="cards"></div>
+  <div id="rows"></div>
+</main>
+<footer><p>Conditions of Use · Privacy Notice · © Fixture Mart</p></footer>
+<script>
+  function pic(i, hue) { return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="hsl(' + hue + ',60%,70%)"/><circle cx="150" cy="150" r="' + (40 + i % 5 * 15) + '" fill="hsl(' + (hue + 180) + ',50%,40%)"/></svg>'); }
+  var cards = document.getElementById('cards');
+  ['Gifts under $25', 'Refresh your space', 'Top deals', 'Shop for your home'].forEach(function (t, c) {
+    var q = '';
+    for (var i = 0; i < 4; i++) q += '<div><a href="/c' + c + i + '"><img src="' + pic(i, c * 70 + i * 15) + '" alt=""><br>Item ' + (i + 1) + '</a></div>';
+    cards.insertAdjacentHTML('beforeend', '<div class="card"><h2>' + t + '</h2><div class="quad">' + q + '</div><a href="#">See more</a></div>');
+  });
+  function row(title, n, hue) {
+    var li = '';
+    for (var i = 0; i < n; i++) li += '<li><a href="/p' + hue + i + '"><img src="' + pic(i, hue + i * 9) + '" alt=""></a><div><a href="/p' + hue + i + '">Product number ' + (i + 1) + ' in ' + title + '</a></div><span class="price">$' + (9 + i) + '.99</span></li>';
+    document.getElementById('rows').insertAdjacentHTML('beforeend', '<section class="row"><h2>' + title + '</h2><div class="viewport"><ol class="carousel">' + li + '</ol></div></section>');
+  }
+  row('Best Sellers in Books', 30, 20);
+  row('Related to items you viewed', 24, 200);
+  setTimeout(function () { row('Loaded later as you scroll', 20, 120); }, 1500);
+</script>
+</body></html>

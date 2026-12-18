@@ -61,6 +61,15 @@ var BASE =
 
 var TOPCSS =
   '[data-wbf-hide]{display:none}' +
+  '[data-wbf-none]{display:none}' +
+  // product rows and carousels: a wrap of small tiles, not a column of big pictures
+  '[data-wbf-strip]{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;overflow:visible;margin:8px 0;padding:0;list-style:none;transform:none}' +
+  '[data-wbf-strip]>*{flex:0 0 140px;width:140px;max-width:140px;min-width:0;margin:0;float:none;position:static;transform:none;font-size:.85em;line-height:1.25;overflow:hidden;display:block}' +
+  '[data-wbf-strip]>*::before{content:none}' +
+  '[data-wbf-strip]>:nth-child(n+13){display:none}' +
+  '[data-wbf-strip] img{max-width:130px;max-height:130px;width:auto;height:auto;float:none;margin:0 0 4px;display:block;transform:none}' +
+  '[data-wbf-strip] :is(h1,h2,h3,[data-wbf-h]){font-size:1em;margin:2px 0;transform:none;background:none;padding:0;min-height:0}' +
+  '[data-wbf-strip] :is(h1,h2,h3,[data-wbf-h])::before,[data-wbf-strip] :is(h1,h2,h3,[data-wbf-h])::after{content:none}' +
   'html[data-wbf-navhide] [data-wbf-nav],html[data-wbf-headhide] [data-wbf-head],html[data-wbf-noembed] [data-wbf-embed]{display:none}' +
   '.wbf-keep,.wbf-keep *{box-sizing:border-box}' +
   'html.wbf-has-side:not(.wbf-side-right) body{padding-left:calc(var(--wbf-side,150px) + 20px)}' +

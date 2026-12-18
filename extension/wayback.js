@@ -53,7 +53,7 @@ function tell(msg) { if (ext) { try { ext.runtime.sendMessage(msg); } catch (e) 
 // is faded out waiting for a scroll animation (data-wbf-show) and which images are real pictures
 // (data-wbf-pic). The marks are the same for every era, so switching eras never re-reads the page.
 var seen = 0, picCount = 0;
-var seenSet = new WeakSet();                 // elements already read, kept off the DOM so pages don't notice
+var seenSet = new WeakSet(), noneList = [];                 // elements already read, kept off the DOM so pages don't notice
 function mark(n, attr, val) {
   n.setAttribute(attr, val == null ? '1' : val);
   cleanups.push(function () { n.removeAttribute(attr); });
@@ -150,7 +150,13 @@ function scan(node, layout) {
     if (seenSet.has(n)) { scan(n, layout); continue; }
     seen++;
     var cs = w.getComputedStyle(n);
-    if (cs.display === 'none') continue;                                          // not marked: it may be shown later
+    if (cs.display === 'none') {
+      // Hidden by the page right now. Era styles set display on lists, tables and flattened boxes,
+      // which would otherwise drag these back out (shop sites hide whole menus this way). Noted, so it
+      // stays hidden; a later re-read lets it out again if the page has since shown it.
+      if (layout && !n.hasAttribute('data-wbf-none')) { mark(n, 'data-wbf-none'); noneList.push(n); }
+      continue;
+    }
     seenSet.add(n);
     if (hiddenNow(n, cs, layout) || clutter(n, cs, layout, tag)) { mark(n, 'data-wbf-hide'); continue; }
     // Players, frames and self-contained widgets can't be restyled from outside: box them, don't enter.
@@ -162,8 +168,21 @@ function scan(node, layout) {
     var d = cs.display;
     if (d === 'flex' || d === 'grid' || d === 'inline-flex' || d === 'inline-grid') mark(n, 'data-wbf-flat');
     if (tag === 'IMG') frame(n);
+    if (layout) strip(n, tag);
     scan(n, layout);
   }
+}
+// Rows of product tiles, carousels and picture grids. Flattened, each becomes a long column of large
+// pictures; noted (data-wbf-strip) so they are laid out as a row of small tiles, and capped.
+function strip(n, tag) {
+  var k = n.children, len = k.length;
+  if (len < 4 || len > 400 || !/^(UL|OL|DIV|SECTION|OL)$/.test(tag) || n.closest('[data-wbf-strip]')) return;
+  var withPic = 0;
+  for (var i = 0; i < len && i < 60; i++) {
+    var c = k[i], im = c.tagName === 'IMG' ? c : c.querySelector('img');
+    if (im && (c.textContent || '').trim().length < 300 && !c.querySelector('h1,h2,p')) withPic++;
+  }
+  if (withPic >= 4 && withPic >= Math.min(len, 60) * 0.75) mark(n, 'data-wbf-strip');
 }
 scan(doc.body, true);
 
@@ -663,6 +682,15 @@ var BASE =
 
 var TOPCSS =
   '[data-wbf-hide]{display:none}' +
+  '[data-wbf-none]{display:none}' +
+  // product rows and carousels: a wrap of small tiles, not a column of big pictures
+  '[data-wbf-strip]{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;overflow:visible;margin:8px 0;padding:0;list-style:none;transform:none}' +
+  '[data-wbf-strip]>*{flex:0 0 140px;width:140px;max-width:140px;min-width:0;margin:0;float:none;position:static;transform:none;font-size:.85em;line-height:1.25;overflow:hidden;display:block}' +
+  '[data-wbf-strip]>*::before{content:none}' +
+  '[data-wbf-strip]>:nth-child(n+13){display:none}' +
+  '[data-wbf-strip] img{max-width:130px;max-height:130px;width:auto;height:auto;float:none;margin:0 0 4px;display:block;transform:none}' +
+  '[data-wbf-strip] :is(h1,h2,h3,[data-wbf-h]){font-size:1em;margin:2px 0;transform:none;background:none;padding:0;min-height:0}' +
+  '[data-wbf-strip] :is(h1,h2,h3,[data-wbf-h])::before,[data-wbf-strip] :is(h1,h2,h3,[data-wbf-h])::after{content:none}' +
   'html[data-wbf-navhide] [data-wbf-nav],html[data-wbf-headhide] [data-wbf-head],html[data-wbf-noembed] [data-wbf-embed]{display:none}' +
   '.wbf-keep,.wbf-keep *{box-sizing:border-box}' +
   'html.wbf-has-side:not(.wbf-side-right) body{padding-left:calc(var(--wbf-side,150px) + 20px)}' +
@@ -2903,10 +2931,19 @@ bar = makeBar();
 var rescans = 0, pending = null;
 function rescan() {
   pending = null;
-  if (rescans++ > 20) return;
+  if (rescans++ > 150) return;                          // pages that keep loading as you scroll
   var was = style.disabled;
   style.disabled = true;
-  try { scan(doc.body, true); } catch (e) {}
+  try {
+    // let out anything the page has shown since it was noted as hidden
+    for (var i = noneList.length - 1; i >= 0; i--) {
+      var n = noneList[i];
+      n.removeAttribute('data-wbf-none');
+      if (!n.isConnected || w.getComputedStyle(n).display === 'none') { if (n.isConnected) n.setAttribute('data-wbf-none', '1'); else noneList.splice(i, 1); }
+      else { noneList.splice(i, 1); seenSet.delete(n); }
+    }
+    scan(doc.body, true);
+  } catch (e) {}
   style.disabled = was;
 }
 if (w.MutationObserver) {

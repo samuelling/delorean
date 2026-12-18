@@ -45,7 +45,7 @@ function tell(msg) { if (ext) { try { ext.runtime.sendMessage(msg); } catch (e) 
 // is faded out waiting for a scroll animation (data-wbf-show) and which images are real pictures
 // (data-wbf-pic). The marks are the same for every era, so switching eras never re-reads the page.
 var seen = 0, picCount = 0;
-var seenSet = new WeakSet();                 // elements already read, kept off the DOM so pages don't notice
+var seenSet = new WeakSet(), noneList = [];                 // elements already read, kept off the DOM so pages don't notice
 function mark(n, attr, val) {
   n.setAttribute(attr, val == null ? '1' : val);
   cleanups.push(function () { n.removeAttribute(attr); });
@@ -142,7 +142,13 @@ function scan(node, layout) {
     if (seenSet.has(n)) { scan(n, layout); continue; }
     seen++;
     var cs = w.getComputedStyle(n);
-    if (cs.display === 'none') continue;                                          // not marked: it may be shown later
+    if (cs.display === 'none') {
+      // Hidden by the page right now. Era styles set display on lists, tables and flattened boxes,
+      // which would otherwise drag these back out (shop sites hide whole menus this way). Noted, so it
+      // stays hidden; a later re-read lets it out again if the page has since shown it.
+      if (layout && !n.hasAttribute('data-wbf-none')) { mark(n, 'data-wbf-none'); noneList.push(n); }
+      continue;
+    }
     seenSet.add(n);
     if (hiddenNow(n, cs, layout) || clutter(n, cs, layout, tag)) { mark(n, 'data-wbf-hide'); continue; }
     // Players, frames and self-contained widgets can't be restyled from outside: box them, don't enter.
@@ -154,8 +160,21 @@ function scan(node, layout) {
     var d = cs.display;
     if (d === 'flex' || d === 'grid' || d === 'inline-flex' || d === 'inline-grid') mark(n, 'data-wbf-flat');
     if (tag === 'IMG') frame(n);
+    if (layout) strip(n, tag);
     scan(n, layout);
   }
+}
+// Rows of product tiles, carousels and picture grids. Flattened, each becomes a long column of large
+// pictures; noted (data-wbf-strip) so they are laid out as a row of small tiles, and capped.
+function strip(n, tag) {
+  var k = n.children, len = k.length;
+  if (len < 4 || len > 400 || !/^(UL|OL|DIV|SECTION|OL)$/.test(tag) || n.closest('[data-wbf-strip]')) return;
+  var withPic = 0;
+  for (var i = 0; i < len && i < 60; i++) {
+    var c = k[i], im = c.tagName === 'IMG' ? c : c.querySelector('img');
+    if (im && (c.textContent || '').trim().length < 300 && !c.querySelector('h1,h2,p')) withPic++;
+  }
+  if (withPic >= 4 && withPic >= Math.min(len, 60) * 0.75) mark(n, 'data-wbf-strip');
 }
 scan(doc.body, true);
 
