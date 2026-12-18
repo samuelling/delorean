@@ -24,7 +24,10 @@
   a { color:var(--accent) }
 
   body { max-width:none; padding:0 }
-  main { max-width:660px; margin:0 auto; padding:8px 16px 60px }
+  main { max-width:1080px; margin:0 auto; padding:8px 20px 60px }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:36px; align-items:start }
+  @media (max-width:820px) { .two { grid-template-columns:1fr; gap:0 } }
+  .two h2 { margin-top:28px }
   .hero { position:relative; overflow:hidden; background:#07041a; color:#fff; text-align:center; padding:54px 16px 0; isolation:isolate }
   .hero::before { content:""; position:absolute; inset:0; z-index:-2; background:radial-gradient(60% 50% at 50% 62%, #ff2fa8 0%, #7a1fd6 34%, transparent 70%), linear-gradient(#07041a 0%, #1a0b3d 60%, #07041a 100%) }
   .sun { position:absolute; left:50%; top:34px; width:clamp(180px, 34vw, 300px); aspect-ratio:1; transform:translateX(-50%); border-radius:50%; z-index:-1;
@@ -72,10 +75,17 @@
   <div class="odo" id="odo" aria-hidden="true"><i><b>1</b></i><i><b>9</b></i><i><b>8</b></i><i><b>5</b></i></div>
   <p class="what" id="what" aria-hidden="true">dial-up bulletin board</p>
   <p class="sub">Put an era dial on any web page and turn it, from a 1985 bulletin board to three guesses at 2030, 2040 and 2126. Every era has several styles, matched to the kind of site you are on. It runs entirely in your browser: no server, no AI.</p>
-  <div class="cta"><a class="go" href="dist/delorean-extension.zip" download>Download for Chrome</a><a class="alt" href="#tryhere" id="tryhero">Try it on this page</a></div>
+  <div class="cta"><a class="go" href="dist/delorean-extension.zip" download>Chrome extension</a><a class="go" href="#safari">Safari bookmark</a><a class="alt" href="#tryhere" id="tryhero">Try it on this page</a></div>
 </header>
 <div class="film" aria-label="One news page in every era"><div><figure><img src="assets/era-1985.jpg" alt="The same page in 1985" loading="lazy" width="330" height="210"><figcaption>1985</figcaption></figure><figure><img src="assets/era-1993.jpg" alt="The same page in 1993" loading="lazy" width="330" height="210"><figcaption>1993</figcaption></figure><figure><img src="assets/era-1996.jpg" alt="The same page in 1996" loading="lazy" width="330" height="210"><figcaption>1996</figcaption></figure><figure><img src="assets/era-1999.jpg" alt="The same page in 1999" loading="lazy" width="330" height="210"><figcaption>1999</figcaption></figure><figure><img src="assets/era-2002.jpg" alt="The same page in 2002" loading="lazy" width="330" height="210"><figcaption>2002</figcaption></figure><figure><img src="assets/era-2006.jpg" alt="The same page in 2006" loading="lazy" width="330" height="210"><figcaption>2006</figcaption></figure><figure><img src="assets/era-2009.jpg" alt="The same page in 2009" loading="lazy" width="330" height="210"><figcaption>2009</figcaption></figure><figure><img src="assets/era-2014.jpg" alt="The same page in 2014" loading="lazy" width="330" height="210"><figcaption>2014</figcaption></figure><figure><img src="assets/era-2030.jpg" alt="The same page in 2030" loading="lazy" width="330" height="210"><figcaption>2030</figcaption></figure><figure><img src="assets/era-2040.jpg" alt="The same page in 2040" loading="lazy" width="330" height="210"><figcaption>2040</figcaption></figure><figure><img src="assets/era-2126.jpg" alt="The same page in 2126" loading="lazy" width="330" height="210"><figcaption>2126</figcaption></figure><figure><img src="assets/era-2126b.jpg" alt="The same page in 2126" loading="lazy" width="330" height="210"><figcaption>2126</figcaption></figure><figure><img src="assets/era-1985.jpg" alt="The same page in 1985" loading="lazy" width="330" height="210"><figcaption>1985</figcaption></figure><figure><img src="assets/era-1993.jpg" alt="The same page in 1993" loading="lazy" width="330" height="210"><figcaption>1993</figcaption></figure><figure><img src="assets/era-1996.jpg" alt="The same page in 1996" loading="lazy" width="330" height="210"><figcaption>1996</figcaption></figure><figure><img src="assets/era-1999.jpg" alt="The same page in 1999" loading="lazy" width="330" height="210"><figcaption>1999</figcaption></figure><figure><img src="assets/era-2002.jpg" alt="The same page in 2002" loading="lazy" width="330" height="210"><figcaption>2002</figcaption></figure><figure><img src="assets/era-2006.jpg" alt="The same page in 2006" loading="lazy" width="330" height="210"><figcaption>2006</figcaption></figure><figure><img src="assets/era-2009.jpg" alt="The same page in 2009" loading="lazy" width="330" height="210"><figcaption>2009</figcaption></figure><figure><img src="assets/era-2014.jpg" alt="The same page in 2014" loading="lazy" width="330" height="210"><figcaption>2014</figcaption></figure><figure><img src="assets/era-2030.jpg" alt="The same page in 2030" loading="lazy" width="330" height="210"><figcaption>2030</figcaption></figure><figure><img src="assets/era-2040.jpg" alt="The same page in 2040" loading="lazy" width="330" height="210"><figcaption>2040</figcaption></figure><figure><img src="assets/era-2126.jpg" alt="The same page in 2126" loading="lazy" width="330" height="210"><figcaption>2126</figcaption></figure><figure><img src="assets/era-2126b.jpg" alt="The same page in 2126" loading="lazy" width="330" height="210"><figcaption>2126</figcaption></figure></div></div>
 <main>
+<h2>Try it here first</h2>
+<p class="sub">No install needed.</p>
+<a href="demo.html"><button type="button">Open a sample modern site</button></a>
+<button type="button" id="tryhere">Turn the dial on this page</button>
+
+<div class="two">
+<section>
 <h2>Chrome extension</h2>
 <p class="sub">One button in the toolbar. Works on every site, including the ones that block bookmarklets.</p>
 <ol class="steps">
@@ -93,19 +103,24 @@
     Right-click the <em>D</em>, choose <em>Options</em>, and switch on live mode to apply the filter to every page as you browse. Mail, calendars, documents and sign-in pages are left alone, and you can add your own exceptions. The same page sets the starting era, how styles are chosen, and the extras.</li>
 </ol>
 
-<h2>Try it here first</h2>
-<p class="sub">No install needed.</p>
-<a href="demo.html"><button type="button">Open a sample modern site</button></a>
-<button type="button" id="tryhere">Turn the dial on this page</button>
-
-<h2>Bookmarklet</h2>
-<p class="sub">For Safari, Firefox, or a quick go without installing anything. Some sites block bookmarklets; the extension does not have that limit.</p>
+</section>
+<section>
+<h2 id="safari">Safari and everything else</h2>
+<p class="sub">A bookmark that does the same thing. Nothing to install; works in Safari, Firefox and on phones.</p>
 <ol class="steps">
   <li><b>Drag this button to your bookmarks bar</b>
     <a class="btn bm" href="{{BOOKMARKLET}}">Delorean</a></li>
+  <li><b>No bookmarks bar?</b>
+    In Safari choose <em>View &rsaquo; Show Favorites Bar</em>; in Firefox, <em>View &rsaquo; Toolbars &rsaquo; Bookmarks Toolbar</em>.</li>
   <li><b>Open any website and click the bookmark</b>
     Click it again to return to the present.</li>
+  <li><b>Turn the dial</b>
+    The same bar appears: arrows or <code>[</code> <code>]</code> for the era, <em>&#8635;</em> or <code>\</code> for the style, plus music and the Internet Archive link.</li>
+  <li><b>Good to know</b>
+    A bookmark works one page at a time, so click it again after following a link. A few sites (GitHub, some banks) block bookmarks like this; the Chrome extension has neither limit.</li>
 </ol>
+</section>
+</div>
 <p class="note">How the eras were tuned: <a href="https://github.com/samuelling/delorean/blob/main/docs/nytimes-study.md">a study of nytimes.com from 1996 to 2026</a>.</p>
 <p class="note">On a phone: bookmark this page, then edit the bookmark and replace its address with the contents of <a href="dist/bookmarklet.txt">bookmarklet.txt</a>.</p>
 
