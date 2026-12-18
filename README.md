@@ -10,7 +10,7 @@ It comes as a **Chrome extension** (one toolbar button, works everywhere) and as
 | 1993 | The first web | Grey browser page · Gopher menu · Text-mode browser |
 | 1996 | The web goes public | Company brochure · Textured home page · Frames site · Webzine |
 | 1999 | Personal home pages | Deep Space · Parchment · Hot Pink Argyle · Matrix Green · Sky and Clouds · Disco Checker |
-| 2002 | The dot-com web | News portal · Web directory · Skip-intro company site · Message board |
+| 2002 | The dot-com web | News portal · Online store · Web directory · Skip-intro company site · Message board |
 | 2006 | Profiles and blogs | Decorated profile · Default profile · Weblog · Video-sharing site |
 | 2009 | Web 2.0 | Glossy start-up · Social news · Microblog · Wiki article · Dark showroom |
 | 2014 | Flat design | Landing page · Paper cards · Long read · Start-screen tiles |

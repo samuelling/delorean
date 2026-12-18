@@ -43,7 +43,8 @@ era({
         bannerAd(T.top);
         T.top.appendChild(el('div', 'wbf-brand', '<b>' + esc(PAGE.site) + '</b><span>UPDATED ' + dateIn(2002).toUpperCase() + ' &nbsp;|&nbsp; <u>Personalize Your Weather</u></span>'));
         var tabs = navList('wbf-tabs', 7, 'div');
-        if (tabs) { var home = el('a'); home.href = w.location.origin + '/'; home.textContent = 'Home'; tabs.insertBefore(doc.createTextNode(' '), tabs.firstChild); tabs.insertBefore(home, tabs.firstChild); T.top.appendChild(tabs); }
+        if (tabs && /^home$/i.test(PAGE.nav[0].t)) T.top.appendChild(tabs);
+        else if (tabs) { var home = el('a'); home.href = w.location.origin + '/'; home.textContent = 'Home'; tabs.insertBefore(doc.createTextNode(' '), tabs.firstChild); tabs.insertBefore(home, tabs.firstChild); T.top.appendChild(tabs); }
         T.top.appendChild(el('div', 'wbf-sub', '<span><u>Make this your home page</u> | <u>Free E-mail</u> | <u>Site Map</u> | <u>Help</u></span><span>Welcome, Guest [<u>Sign In</u>]</span>'));
         var nav = navList('', 14);
         if (nav) { var m = el('div', 'wbf-mod', '<h6>Sections</h6>'); m.appendChild(nav); T.side.appendChild(m); }
@@ -57,6 +58,44 @@ era({
         var v = el('div', 'wbf-mod', '<h6>Visitors</h6>'), vd = el('div', '');
         vd.appendChild(counter('font:bold 12px \'Courier New\',monospace', 7)); v.appendChild(vd); T.side.appendChild(v);
         T.foot.innerHTML = '<u>About Us</u> | <u>Advertise</u> | <u>Privacy Policy</u> | <u>Terms of Service</u> | <u>Jobs</u><br>Copyright &copy; 2002 ' + esc(PAGE.site) + '. All rights reserved. Optimized for Internet Explorer 6 at 800&times;600.';
+      } },
+
+    // The online store: tabs for the departments, a cart in the corner, and a button on everything.
+    { id: 'store', name: 'Online store', fits: ['shop'], side: 150,
+      title: function () { return PAGE.site + ': Shop Online'; },
+      css: function () {
+        var c = PAGE.accent || '#003399';
+        return 'html{background:#fff}body{background:#fff;color:#000;font-family:Verdana,Arial,Helvetica,sans-serif;font-size:11px;line-height:1.4;max-width:780px;padding:6px 6px 40px}' +
+          'h1,h2,h3{font-family:Verdana,Arial,sans-serif;color:#cc6600;font-weight:bold}h1{font-size:17px}h2{font-size:14px;border-bottom:1px dashed #ccc;padding-bottom:2px}h3{font-size:12px;color:#000}h4,h5,h6{font-size:11px;color:#990000}' +
+          'a:link,a:link *{color:#003399;text-decoration:underline}a:visited,a:visited *{color:#996633}a:hover,a:hover *{color:#cc6600}' +
+          'img[data-wbf-pic]{border:1px solid #ccc;padding:3px;background:#fff;max-width:min(100%,120px);float:left;margin:2px 10px 6px 0}' +
+          'hr{border:0;border-top:1px dashed #999;height:0;margin:8px 0;background:none;clear:both}ul{padding-left:1.4em}table{border:0;border-spacing:0}td,th{border-bottom:1px solid #eee;font-size:11px}' +
+          'button,input[type=submit],input[type=button]{background:#ffcc33 linear-gradient(#ffe680,#ffb300);color:#000;border:1px solid #996600;border-radius:10px;padding:1px 10px;font:bold 10px Verdana,sans-serif}' +
+          'input,textarea,select{background:#fff;color:#000;border:1px solid #666;font:11px Verdana,sans-serif;padding:1px}iframe{display:none}svg{max-width:16px;max-height:16px}' +
+          '.wbf-shead{display:flex;justify-content:space-between;align-items:flex-end;padding:2px 0 6px}.wbf-shead b{font:bold italic 30px Georgia,"Times New Roman",serif;color:' + c + ';letter-spacing:-1px}' +
+          '.wbf-shead span{font-size:10px;text-align:right}.wbf-cart{display:inline-block;border:1px solid #996600;background:#ffffcc;padding:2px 8px;margin-bottom:3px;font-weight:bold}' +
+          '.wbf-stabs{background:' + c + ';padding:4px 4px 0;font-size:10px;line-height:2;display:block;border-bottom:3px solid #ffcc33}' +
+          '.wbf-stabs a:link,.wbf-stabs a:visited{background:#e8e8e8;color:#000;font-weight:bold;text-decoration:none;padding:3px 8px;margin-right:2px;border-radius:6px 6px 0 0;white-space:nowrap}.wbf-stabs a:first-child{background:#ffcc33}' +
+          '.wbf-sfind{background:#eee;border-bottom:1px solid #ccc;padding:4px 6px;margin:0 0 8px;font-size:10px}.wbf-sfind form{display:inline}' +
+          '.wbf-promo{border:2px solid #cc0000;background:#ffffcc;color:#cc0000;font-weight:bold;text-align:center;padding:4px;margin:0 0 8px}' +
+          '.wbf-mod{border:1px solid ' + c + ';margin:0 0 8px}.wbf-mod h6{background:' + c + ';color:' + inkOn(c.length === 7 ? c : '#003399') + ';font:bold 10px Verdana,sans-serif;padding:2px 4px;margin:0}.wbf-mod ul{list-style:none;margin:0;padding:3px 4px}.wbf-mod li{margin:1px 0;font-size:10px}.wbf-mod li::before{content:"\\00BB ";color:#cc6600}.wbf-mod div{padding:4px;font-size:10px}' +
+          '.wbf-foot{clear:both;border-top:1px solid #999;margin-top:20px;padding-top:6px;font-size:10px;text-align:center;color:#333}.wbf-safe{display:inline-block;border:1px solid #999;padding:2px 8px;margin:4px;color:#006600;font-weight:bold}';
+      },
+      build: function (T) {
+        T.top.appendChild(el('div', 'wbf-shead', '<b>' + esc(PAGE.site) + '</b><span><span class="wbf-cart">\u25A3 Shopping Cart: 0 items</span><br><u>Your Account</u> | <u>Order Status</u> | <u>Wish List</u> | <u>Help</u></span>'));
+        var tabs = navList('wbf-stabs', 7, 'div'); if (tabs) T.top.appendChild(tabs);
+        var f = findBox('<form>Search: <select aria-label="Department"><option>All Products</option></select> <input type="text" size="26" aria-label="Find on this page"> <input type="submit" value="Go!"></form>'); f.className = 'wbf-sfind';
+        T.top.appendChild(f);
+        T.top.appendChild(el('div', 'wbf-promo', 'FREE shipping on orders over $25! <u>See details</u>'));
+        var nav = navList('', 14);
+        if (nav) { var m = el('div', 'wbf-mod', '<h6>Browse</h6>'); m.appendChild(nav); T.side.appendChild(m); }
+        if (PAGE.heads.length) {
+          var t = el('div', 'wbf-mod', '<h6>Top Sellers</h6>'), ol = el('ul');
+          PAGE.heads.slice(0, 5).forEach(function (h) { var li = el('li'), a = el(h.h ? 'a' : 'span'); if (h.h) a.href = h.h; a.textContent = clip(h.t, 40); li.appendChild(a); ol.appendChild(li); });
+          t.appendChild(ol); T.side.appendChild(t);
+        }
+        T.side.appendChild(el('div', 'wbf-mod', '<h6>New Customer?</h6><div>Start here. Checkout is safe and easy with our secure server.</div>'));
+        T.foot.innerHTML = '<span class="wbf-safe">\u2713 Secure Shopping</span><span class="wbf-safe">\u2709 E-mail a Friend</span><br><u>About Us</u> | <u>Shipping Rates</u> | <u>Returns</u> | <u>Privacy Notice</u> | <u>Affiliates</u><br>&copy; 2002 ' + esc(PAGE.site) + '. All rights reserved.';
       } },
 
     // The directory: before search won, the web was a list of categories kept by hand.

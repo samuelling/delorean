@@ -140,10 +140,10 @@ era({
         T.top.appendChild(head);
         // the masthead, in block graphics: the site's name set in chunky cells
         var word = PAGE.site.toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 9) || 'INDEX';
-        var logo = sprite(word.length * 14 + 6, 20, 3, function (g, f, W, H) {
+        var logo = sprite(Math.min(132, word.length * 18 + 10), 20, 3, function (g, f, W, H) {
           g.fillStyle = '#00f'; g.fillRect(0, 0, W, H);
           g.font = 'bold 20px "Arial Black",Arial,sans-serif'; g.textBaseline = 'middle'; g.fillStyle = '#ff0';
-          g.fillText(word, 4, H / 2 + 1);
+          g.fillText(word, 4, H / 2 + 1, W - 8);
           var im = g.getImageData(0, 0, W, H), d = im.data;                // snap to 2x3 cells, like mosaic characters
           for (var y = 0; y < H; y += 3) for (var x = 0; x < W; x += 2) {
             var i = (y * W + x) * 4, on = d[i] > 120;

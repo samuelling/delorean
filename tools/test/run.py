@@ -88,16 +88,16 @@ try:
         label = "document.querySelector('.wbf-bar-host').shadowRoot.querySelector('.style').textContent"
         check('styles: the dial names the style', 'News portal' in pg.evaluate(label), pg.evaluate(label))
         cyc = [s['style']]
-        for i in range(4):
+        for i in range(5):
             pg.keyboard.press('\\'); pg.wait_for_timeout(200); cyc.append(pg.evaluate(STATE)['style'])
-        check('styles: backslash goes round all four 2002 styles and back', cyc == ['news', 'directory', 'intro', 'board', 'news'], str(cyc))
+        check('styles: backslash goes round all five 2002 styles and back', cyc == ['news', 'store', 'directory', 'intro', 'board', 'news'], str(cyc))
         pg.evaluate("document.querySelector('.wbf-bar-host').shadowRoot.querySelector('.style').click()"); pg.wait_for_timeout(200)
-        check('styles: so does the button on the dial', pg.evaluate(STATE)['style'] == 'directory')
+        check('styles: so does the button on the dial', pg.evaluate(STATE)['style'] == 'store')
         pg.keyboard.press(']'); pg.wait_for_timeout(150); pg.keyboard.press('['); pg.wait_for_timeout(200)
-        check('styles: the choice survives leaving the era and coming back', pg.evaluate(STATE)['style'] == 'directory')
+        check('styles: the choice survives leaving the era and coming back', pg.evaluate(STATE)['style'] == 'store')
         pg.reload(); pg.wait_for_timeout(1500)        # the tab is being followed, so no click is needed
         s = pg.evaluate(STATE)
-        check('styles: and a reload of the site', s['era'] == 'portal' and s['style'] == 'directory' and badge(tid) == '2002', json.dumps(s) + badge(tid))
+        check('styles: and a reload of the site', s['era'] == 'portal' and s['style'] == 'store' and badge(tid) == '2002', json.dumps(s) + badge(tid))
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         total = 0

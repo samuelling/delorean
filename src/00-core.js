@@ -96,7 +96,10 @@ function clutter(n, cs, layout, tag) {
     var nm = (typeof n.className === 'string' ? n.className : '') + ' ' + (n.id || '');
     if (nm.length > 1 && AD_NAME.test(nm) && !n.querySelector('img,video,a[href]')) return true;
   }
+  if (tag === 'A' && text.length < 40 && /^skip (to|navigation|nav|main|content)/i.test(text)) return true;     // keyboard skip links
   var role = n.getAttribute('role');
+  // a button that opens a menu we have already put away is a button that does nothing
+  if ((tag === 'BUTTON' || role === 'button') && n.getAttribute('aria-expanded') === 'false' && text.length < 60 && !n.querySelector('img')) return true;
   if ((tag === 'BUTTON' || role === 'button') && !text && !n.querySelector('img')) return true;
   if (text.length < 3 && (role === 'tablist' || role === 'tab' || role === 'progressbar' || role === 'slider' || role === 'scrollbar')) return true;   // carousel dots and the like
   return false;
@@ -111,7 +114,14 @@ function widget(n, layout) {
 // into the body text, so note what looked like a heading: data-wbf-h="1|2|3" is styled as h1-h3.
 function headingByLook(n, cs, tag) {
   var fs = parseFloat(cs.fontSize);
-  if (!(fs >= 17.5) || /^H[1-6]$/.test(tag)) return;
+  if (/^H[1-6]$/.test(tag)) return;
+  // Named as a headline by its own site, whatever size it is set in.
+  var cls = typeof n.className === 'string' ? n.className : '';
+  if (cls && /(^|[\s_-])(headline|hed|card[_-]*title|story[_-]*title|title[_-]*text|headline[_-]*text)([\s_-]|$)/i.test(cls) && !n.querySelector('div,p,ul,li,[class*="headline"]')) {
+    var tl = (n.textContent || '').trim().length;
+    if (tl >= 18 && tl <= 200 && !n.closest('h1,h2,h3,h4,h5,h6,[data-wbf-h],button,label,nav,footer')) { mark(n, 'data-wbf-h', fs >= 30 ? '1' : fs >= 22 ? '2' : '3'); return; }
+  }
+  if (!(fs >= 17.5)) return;
   var wt = parseInt(cs.fontWeight, 10) || 400;
   var lvl = fs >= 30 ? 1 : fs >= 22 ? 2 : wt >= 600 ? 3 : 0;
   if (!lvl) return;
@@ -160,6 +170,7 @@ scan(doc.body, true);
 })();
 // ---- What the page is, in a form every era can reuse ---------------------------------------------
 function visibleText(a) { return clip(a.textContent || a.getAttribute('aria-label') || '', 60); }
+var UTILITY = /^(sign ?(in|up|out)|log ?(in|out|off)|register|subscribe|my account|account|profile|settings|preferences|newsletters?|notifications?|download( the)? app|get( the)? app|cart|basket|bag|checkout|wish ?list|watch ?list|search|menu|close|skip|help( & contact)?|edition|topics you follow|purchase history|recently viewed|summary|saved( items)?|messages|more)$/i;
 function gatherNav() {
   var out = [], seenText = {}, used = [];
   function take(scope, allowHidden) {
@@ -168,6 +179,7 @@ function gatherNav() {
     for (var i = 0; i < as.length && out.length < 16; i++) {
       var a = as[i], t = visibleText(a), href = a.getAttribute('href') || '';
       if (t.length < 2 || t.length > 26 || href === '#' || /^javascript:/i.test(href)) continue;
+      if (UTILITY.test(t)) continue;                          // account and housekeeping links are not sections
       if (!allowHidden && a.closest('[data-wbf-hide]')) continue;
       var k = t.toLowerCase();
       if (seenText[k]) continue;

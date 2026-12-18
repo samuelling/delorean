@@ -30,7 +30,7 @@ var BASE =
   'body{overflow:visible;position:relative;margin:0 auto;float:none;width:auto;min-width:0;transform:none;display:block;text-align:left;font-weight:normal;font-style:normal;letter-spacing:0;zoom:1;box-sizing:border-box}' +
   // 1. strip the modern styling off every element of the page (never off our own, marked wbf-*)
   ALL + '{background-image:none;background-color:transparent;color:inherit;box-shadow:none;text-shadow:none;border-radius:0;' +
-    'font-family:inherit;font-size:inherit;line-height:inherit;font-weight:inherit;font-style:inherit;letter-spacing:0;word-spacing:0;text-transform:none;text-indent:0;white-space:normal;' +
+    'font-family:inherit;font-size:inherit;line-height:inherit;font-weight:inherit;font-style:inherit;letter-spacing:0;word-spacing:0;text-transform:none;text-indent:0;white-space:normal;-webkit-line-clamp:none;text-overflow:clip;' +
     'transition:none;animation:none;backdrop-filter:none;filter:none;opacity:1;mask:none;clip-path:none;-webkit-text-fill-color:currentcolor;' +
     'position:static;float:none;transform:none;inset:auto;max-width:100%;text-align:inherit;outline:0;columns:auto}' +
   // 2. flatten boxes: no fixed sizes, no clipping, no borders, no spacing of their own
@@ -54,6 +54,8 @@ var BASE =
   ':where(body) :is(button,input,select,textarea){position:static;transform:none;max-width:100%;box-shadow:none;border-radius:0;text-shadow:none;background-image:none;font-size:13px;height:auto;min-height:0;width:auto;margin:2px;letter-spacing:0;text-transform:none}' +
   ':where(body) a{cursor:pointer}' +
   '[data-wbf-flat],[data-wbf-h]{display:block}' +
+  // a story card keeps its own picture inside it, wherever a style floats pictures
+  ':where(body) :is(li,article,section,div):has(img[data-wbf-pic]):has(h1,h2,h3,[data-wbf-h],p){display:flow-root}' +
   '.wbf-side{position:absolute;left:8px;width:var(--wbf-side,150px);margin:0}' +
   '[data-wbf-embed]{display:block;max-width:min(100%,480px);max-height:300px;overflow:hidden;margin:8px auto;position:static}';
 
