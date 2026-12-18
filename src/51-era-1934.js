@@ -77,7 +77,8 @@ era({
           '.wbf-side h6{font:bold 12px Georgia,serif;letter-spacing:4px;color:#f0d48a;margin:0 0 8px}.wbf-side ol{margin:0;padding:0;list-style:none}' +
           '.wbf-side li{margin:0 0 7px;padding-left:10px;border-left:2px solid #8a6a3a}.wbf-side li b{color:#f0d48a;font-weight:normal}.wbf-side a:link,.wbf-side a:visited{color:#e9d39a;text-decoration:none}.wbf-side a:hover{text-decoration:underline}' +
           '.wbf-levers{display:flex;gap:8px;margin:10px 0 0}.wbf-levers button{flex:1}' +
-          '.wbf-foot{margin:40px -34px -80px;padding:14px 34px;background:#3a2a1a;color:#d8b86a;font:11px/1.6 "Courier New",monospace}';
+          '.wbf-foot{margin:40px -34px -80px;padding:14px 34px;background:#3a2a1a;color:#d8b86a;font:11px/1.6 "Courier New",monospace}' +
+          '@media (max-width:640px){body{border-width:8px;padding:16px 14px 70px;margin:8px auto 80px}.wbf-top{margin:-16px -14px 14px;padding:10px 14px;flex-wrap:wrap;gap:4px}.wbf-foot{margin:30px -14px -70px;padding:12px 14px}}';
       },
       build: function (T) {
         T.top.innerHTML = '<span>Projection position 1</span><b>MEMEX</b><span>Reel ' + (hash(host) % 900 + 100) + ' \u00b7 ' + esc(PAGE.host) + '</span>';

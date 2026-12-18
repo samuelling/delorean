@@ -3,7 +3,7 @@
 var bar = null;
 function makeBar() {
   var hostEl = el('div', 'wbf-keep wbf-bar-host');
-  var css = { position: 'fixed', left: '50%', bottom: '14px', transform: 'translateX(-50%)', 'z-index': '2147483647', margin: '0', padding: '0', border: '0', background: 'none', width: 'auto', height: 'auto', display: 'block', opacity: '1', visibility: 'visible', filter: 'none', 'max-width': 'calc(100vw - 16px)' };
+  var css = { position: 'fixed', left: '50%', bottom: 'calc(14px + env(safe-area-inset-bottom, 0px))', transform: 'translateX(-50%)', 'z-index': '2147483647', margin: '0', padding: '0', border: '0', background: 'none', width: 'auto', height: 'auto', display: 'block', opacity: '1', visibility: 'visible', filter: 'none', 'max-width': 'calc(100vw - 16px)' };
   Object.keys(css).forEach(function (k) { hostEl.style.setProperty(k, css[k], 'important'); });
   var sh = hostEl.attachShadow({ mode: 'open' });
   sh.innerHTML =
@@ -26,7 +26,9 @@ function makeBar() {
     '.sep{width:1px;height:20px;background:#4a4b55;margin:0 2px}' +
     '.style{border:1px solid #4a4b55;font-size:12px;padding:5px 10px;max-width:190px;overflow:hidden;text-overflow:ellipsis}.style b{color:#7fffd4;font-weight:600}' +
     '.real{color:#9ccfff}' +
-    '@media (max-width:900px){.ticks{display:none}}@media (max-width:760px){.name,.style{display:none}.when{min-width:52px}}' +
+    '@media (max-width:900px){.ticks{display:none}}' +
+    // phones: the essentials only, with the style button as just its arrow
+    '@media (max-width:760px){.name,.real,.never,.sep,.sn{display:none}.when{min-width:52px}.style{padding:5px 9px}.bar{gap:2px}button,a{min-width:36px;min-height:36px}}' +
     '</style>' +
     '<div class="bar" role="toolbar" aria-label="Delorean era dial">' +
       '<button class="prev" title="Earlier era  [" aria-label="Earlier era">\u25C0</button>' +
@@ -85,7 +87,7 @@ function makeBar() {
     sb.style.display = many ? '' : 'none';
     if (many) {
       var at = E.styles.indexOf(curStyle) + 1;
-      sb.innerHTML = '<b>\u21BB</b> ' + esc(curStyle.name);
+      sb.innerHTML = '<b>\u21BB</b><span class="sn"> ' + esc(curStyle.name) + '</span>';
       var why = PAGE.kind === 'general' ? '' : ' This looks like a ' + ({ news: 'news', reference: 'reference', code: 'code', shop: 'shopping', social: 'social', media: 'media', personal: 'personal', corporate: 'company', app: 'web app' }[PAGE.kind]) + ' site, which decides the style that opens first.';
       sb.title = 'Style ' + at + ' of ' + E.styles.length + ' for ' + E.label + '. Click for the next one.' + why;
       sb.setAttribute('aria-label', E.label + ' style: ' + curStyle.name + '. Click for the next style.');

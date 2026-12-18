@@ -9,7 +9,8 @@ url = PAGE if PAGE.startswith('http') else 'file://' + PAGE
 tag = PAGE.rstrip('/').split('/')[-1].split('.')[0] or 'page'
 with sync_playwright() as p:
     kw = {'proxy': {'server': os.environ['HTTPS_PROXY']}} if PAGE.startswith('http') and os.environ.get('HTTPS_PROXY') else {}
-    b = p.chromium.launch(**kw); pg = b.new_page(viewport={'width': 1100, 'height': 760}); errs = []
+    VW, VH = (int(x) for x in os.environ.get('VIEWPORT', '1100x760').split('x'))
+    b = p.chromium.launch(**kw); pg = b.new_page(viewport={'width': VW, 'height': VH}, is_mobile=VW < 600, has_touch=VW < 600, device_scale_factor=2 if VW < 600 else 1); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('console', lambda m: errs.append(m.text[:300]) if m.type in ('error', 'warning') and 'Delorean' in m.text else None)
     pg.goto(url, wait_until='domcontentloaded', timeout=60000); pg.wait_for_timeout(2500 if PAGE.startswith('http') else 400)
     before = pg.evaluate("document.body.innerText.length")
@@ -26,7 +27,7 @@ with sync_playwright() as p:
             pg.evaluate("([e, s]) => window.__waybackFilter.setEra(e, s)", [e, s]); pg.wait_for_timeout(700)
             got = pg.evaluate("[" + F + ".era(), " + F + ".style()]")
             wide = pg.evaluate("document.documentElement.scrollWidth")
-            if got != [e, s] or wide > 1110: print('  !!', e, s, 'got', got, 'width', wide)
+            if got != [e, s] or wide > VW + 10: print('  !!', e, s, 'got', got, 'width', wide)
             pg.screenshot(path=f'{OUT}/{tag}-{e}-{s}.png')
     print('opens with:', json.dumps(picks))
     pg.evaluate(F + ".off(); window.__waybackFilter = null"); pg.wait_for_timeout(200)

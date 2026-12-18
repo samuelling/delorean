@@ -31,7 +31,9 @@ function platoCss() {
     '.wbf-notes .wbf-h{color:#ffc27a}' +
     '.wbf-gb{border:1px solid ' + o + ';margin:30px 0 0;padding:10px 14px}.wbf-gb-title{color:#ffc27a;letter-spacing:3px}.wbf-gb-row{border-bottom:1px dotted rgba(255,140,30,.3);padding:4px 0}.wbf-gb-row b{font-weight:normal;color:#ffc27a}' +
     '.wbf-gb-form{margin:8px 0}.wbf-gb-note{font-size:12px;opacity:.7}' +
-    '.wbf-foot{font-size:12px;line-height:18px;opacity:.75;text-align:center;margin-top:30px}';
+    '.wbf-foot{font-size:12px;line-height:18px;opacity:.75;text-align:center;margin-top:30px}' +
+    '@media (max-width:640px){body{border-width:8px;padding:14px 14px 150px;font-size:14px;line-height:21px}.wbf-top{margin:0 -14px 16px;padding:0 14px}.wbf-ptitle{font-size:22px;letter-spacing:3px}.wbf-index{columns:1}' +
+      '.wbf-notes li{grid-template-columns:3ch 1fr 4ch}.wbf-notes li>:nth-child(3){display:none}.wbf-keys{gap:3px;padding:4px}.wbf-keys button{padding:5px 6px;font-size:10px}}';
 }
 function platoKeys(T, msg) {
   var keys = el('div', 'wbf-keys');

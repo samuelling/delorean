@@ -46,7 +46,8 @@ era({
           '.wbf-ctl button{background:#d9d3bd;color:#1d1b19;border:0;border-radius:3px;padding:4px 10px;font:bold 12px "Courier New",monospace;cursor:pointer}.wbf-ctl button[aria-pressed=true]{background:#f2b84b}' +
           '.wbf-human{background:#d9d3bd;color:#1d1b19;border:0;border-radius:3px;padding:4px 10px;font:bold 12px "Courier New",monospace;cursor:pointer}' +
           'html[data-wbf-human] body{max-width:760px;padding:0 20px 120px;background:#f3edcf;font:15px/22px "Courier New",monospace;color:#1d1b19;text-transform:uppercase}' +
-          '.wbf-foot{max-width:760px;margin:20px auto 0;color:#d9d3bd;font:12px/1.5 "Courier New",monospace;text-align:center}';
+          '.wbf-foot{max-width:760px;margin:20px auto 0;color:#d9d3bd;font:12px/1.5 "Courier New",monospace;text-align:center}' +
+          '@media (max-width:640px){.wbf-roll{padding:28px 18px 40px}.wbf-paper{font-size:13px;line-height:19px}.wbf-ctl{flex-wrap:wrap}}';
       },
       build: function (T) {
         var ctl = el('div', 'wbf-ctl', '<span>110 BAUD \u00b7 ASR-33</span>');
@@ -127,7 +128,8 @@ era({
           'button,input,select,textarea{background:transparent;color:#202020;border:1px solid #202020;font:inherit;text-transform:uppercase}' +
           'pre,code{font:inherit;background:none}' +
           '.wbf-banner{white-space:pre;font:7px/7px "Courier New",monospace;letter-spacing:0;margin:18px 0;overflow:hidden;text-shadow:none}' +
-          '.wbf-job{white-space:pre;margin:18px 0}.wbf-foot{white-space:pre;margin-top:36px}';
+          '.wbf-job{white-space:pre-wrap;margin:18px 0}.wbf-foot{white-space:pre-wrap;margin-top:36px}' +
+          '@media (max-width:640px){body{padding:0 40px 60px;margin:10px auto 80px;font-size:12px}}';
       },
       build: function (T) {
         // The banner page: the job's name in big letters made of letters.

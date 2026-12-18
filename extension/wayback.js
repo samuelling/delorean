@@ -988,7 +988,7 @@ var RAINBOW = 'linear-gradient(90deg,#f00,#fa0,#ff0,#0c0,#09f,#60f,#f0f)';
 var bar = null;
 function makeBar() {
   var hostEl = el('div', 'wbf-keep wbf-bar-host');
-  var css = { position: 'fixed', left: '50%', bottom: '14px', transform: 'translateX(-50%)', 'z-index': '2147483647', margin: '0', padding: '0', border: '0', background: 'none', width: 'auto', height: 'auto', display: 'block', opacity: '1', visibility: 'visible', filter: 'none', 'max-width': 'calc(100vw - 16px)' };
+  var css = { position: 'fixed', left: '50%', bottom: 'calc(14px + env(safe-area-inset-bottom, 0px))', transform: 'translateX(-50%)', 'z-index': '2147483647', margin: '0', padding: '0', border: '0', background: 'none', width: 'auto', height: 'auto', display: 'block', opacity: '1', visibility: 'visible', filter: 'none', 'max-width': 'calc(100vw - 16px)' };
   Object.keys(css).forEach(function (k) { hostEl.style.setProperty(k, css[k], 'important'); });
   var sh = hostEl.attachShadow({ mode: 'open' });
   sh.innerHTML =
@@ -1011,7 +1011,9 @@ function makeBar() {
     '.sep{width:1px;height:20px;background:#4a4b55;margin:0 2px}' +
     '.style{border:1px solid #4a4b55;font-size:12px;padding:5px 10px;max-width:190px;overflow:hidden;text-overflow:ellipsis}.style b{color:#7fffd4;font-weight:600}' +
     '.real{color:#9ccfff}' +
-    '@media (max-width:900px){.ticks{display:none}}@media (max-width:760px){.name,.style{display:none}.when{min-width:52px}}' +
+    '@media (max-width:900px){.ticks{display:none}}' +
+    // phones: the essentials only, with the style button as just its arrow
+    '@media (max-width:760px){.name,.real,.never,.sep,.sn{display:none}.when{min-width:52px}.style{padding:5px 9px}.bar{gap:2px}button,a{min-width:36px;min-height:36px}}' +
     '</style>' +
     '<div class="bar" role="toolbar" aria-label="Delorean era dial">' +
       '<button class="prev" title="Earlier era  [" aria-label="Earlier era">\u25C0</button>' +
@@ -1070,7 +1072,7 @@ function makeBar() {
     sb.style.display = many ? '' : 'none';
     if (many) {
       var at = E.styles.indexOf(curStyle) + 1;
-      sb.innerHTML = '<b>\u21BB</b> ' + esc(curStyle.name);
+      sb.innerHTML = '<b>\u21BB</b><span class="sn"> ' + esc(curStyle.name) + '</span>';
       var why = PAGE.kind === 'general' ? '' : ' This looks like a ' + ({ news: 'news', reference: 'reference', code: 'code', shop: 'shopping', social: 'social', media: 'media', personal: 'personal', corporate: 'company', app: 'web app' }[PAGE.kind]) + ' site, which decides the style that opens first.';
       sb.title = 'Style ' + at + ' of ' + E.styles.length + ' for ' + E.label + '. Click for the next one.' + why;
       sb.setAttribute('aria-label', E.label + ' style: ' + curStyle.name + '. Click for the next style.');
@@ -1194,7 +1196,8 @@ era({
           '.wbf-side h6{font:bold 12px Georgia,serif;letter-spacing:4px;color:#f0d48a;margin:0 0 8px}.wbf-side ol{margin:0;padding:0;list-style:none}' +
           '.wbf-side li{margin:0 0 7px;padding-left:10px;border-left:2px solid #8a6a3a}.wbf-side li b{color:#f0d48a;font-weight:normal}.wbf-side a:link,.wbf-side a:visited{color:#e9d39a;text-decoration:none}.wbf-side a:hover{text-decoration:underline}' +
           '.wbf-levers{display:flex;gap:8px;margin:10px 0 0}.wbf-levers button{flex:1}' +
-          '.wbf-foot{margin:40px -34px -80px;padding:14px 34px;background:#3a2a1a;color:#d8b86a;font:11px/1.6 "Courier New",monospace}';
+          '.wbf-foot{margin:40px -34px -80px;padding:14px 34px;background:#3a2a1a;color:#d8b86a;font:11px/1.6 "Courier New",monospace}' +
+          '@media (max-width:640px){body{border-width:8px;padding:16px 14px 70px;margin:8px auto 80px}.wbf-top{margin:-16px -14px 14px;padding:10px 14px;flex-wrap:wrap;gap:4px}.wbf-foot{margin:30px -14px -70px;padding:12px 14px}}';
       },
       build: function (T) {
         T.top.innerHTML = '<span>Projection position 1</span><b>MEMEX</b><span>Reel ' + (hash(host) % 900 + 100) + ' \u00b7 ' + esc(PAGE.host) + '</span>';
@@ -1266,7 +1269,8 @@ era({
           '.wbf-ctl button{background:#d9d3bd;color:#1d1b19;border:0;border-radius:3px;padding:4px 10px;font:bold 12px "Courier New",monospace;cursor:pointer}.wbf-ctl button[aria-pressed=true]{background:#f2b84b}' +
           '.wbf-human{background:#d9d3bd;color:#1d1b19;border:0;border-radius:3px;padding:4px 10px;font:bold 12px "Courier New",monospace;cursor:pointer}' +
           'html[data-wbf-human] body{max-width:760px;padding:0 20px 120px;background:#f3edcf;font:15px/22px "Courier New",monospace;color:#1d1b19;text-transform:uppercase}' +
-          '.wbf-foot{max-width:760px;margin:20px auto 0;color:#d9d3bd;font:12px/1.5 "Courier New",monospace;text-align:center}';
+          '.wbf-foot{max-width:760px;margin:20px auto 0;color:#d9d3bd;font:12px/1.5 "Courier New",monospace;text-align:center}' +
+          '@media (max-width:640px){.wbf-roll{padding:28px 18px 40px}.wbf-paper{font-size:13px;line-height:19px}.wbf-ctl{flex-wrap:wrap}}';
       },
       build: function (T) {
         var ctl = el('div', 'wbf-ctl', '<span>110 BAUD \u00b7 ASR-33</span>');
@@ -1347,7 +1351,8 @@ era({
           'button,input,select,textarea{background:transparent;color:#202020;border:1px solid #202020;font:inherit;text-transform:uppercase}' +
           'pre,code{font:inherit;background:none}' +
           '.wbf-banner{white-space:pre;font:7px/7px "Courier New",monospace;letter-spacing:0;margin:18px 0;overflow:hidden;text-shadow:none}' +
-          '.wbf-job{white-space:pre;margin:18px 0}.wbf-foot{white-space:pre;margin-top:36px}';
+          '.wbf-job{white-space:pre-wrap;margin:18px 0}.wbf-foot{white-space:pre-wrap;margin-top:36px}' +
+          '@media (max-width:640px){body{padding:0 40px 60px;margin:10px auto 80px;font-size:12px}}';
       },
       build: function (T) {
         // The banner page: the job's name in big letters made of letters.
@@ -1401,7 +1406,9 @@ function platoCss() {
     '.wbf-notes .wbf-h{color:#ffc27a}' +
     '.wbf-gb{border:1px solid ' + o + ';margin:30px 0 0;padding:10px 14px}.wbf-gb-title{color:#ffc27a;letter-spacing:3px}.wbf-gb-row{border-bottom:1px dotted rgba(255,140,30,.3);padding:4px 0}.wbf-gb-row b{font-weight:normal;color:#ffc27a}' +
     '.wbf-gb-form{margin:8px 0}.wbf-gb-note{font-size:12px;opacity:.7}' +
-    '.wbf-foot{font-size:12px;line-height:18px;opacity:.75;text-align:center;margin-top:30px}';
+    '.wbf-foot{font-size:12px;line-height:18px;opacity:.75;text-align:center;margin-top:30px}' +
+    '@media (max-width:640px){body{border-width:8px;padding:14px 14px 150px;font-size:14px;line-height:21px}.wbf-top{margin:0 -14px 16px;padding:0 14px}.wbf-ptitle{font-size:22px;letter-spacing:3px}.wbf-index{columns:1}' +
+      '.wbf-notes li{grid-template-columns:3ch 1fr 4ch}.wbf-notes li>:nth-child(3){display:none}.wbf-keys{gap:3px;padding:4px}.wbf-keys button{padding:5px 6px;font-size:10px}}';
 }
 function platoKeys(T, msg) {
   var keys = el('div', 'wbf-keys');
