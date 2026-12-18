@@ -187,7 +187,7 @@ function gatherNav() {
     for (var i = 0; i < as.length && out.length < 16; i++) {
       var a = as[i], t = visibleText(a), href = a.getAttribute('href') || '';
       if (t.length < 2 || t.length > 26 || href === '#' || /^javascript:/i.test(href)) continue;
-      if (UTILITY.test(t)) continue;                          // account and housekeeping links are not sections
+      if (UTILITY.test(t) || /\b(download|get)\b.*\bapp\b/i.test(t) || /^(watch|listen)( live)?$/i.test(t)) continue;                          // account and housekeeping links are not sections
       if (!allowHidden && a.closest('[data-wbf-hide]')) continue;
       var k = t.toLowerCase();
       if (seenText[k]) continue;
