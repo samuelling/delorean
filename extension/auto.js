@@ -1,4 +1,4 @@
-// Live Wayback mode. Registered on every page (minus the exceptions) only while the mode is on.
+// Live mode. Registered on every page (minus the exceptions) only while the mode is on.
 // It runs before the page draws: the page is held blank for a moment so the modern version never
 // flashes up, then the background worker applies the filter and the page is revealed.
 (function () {

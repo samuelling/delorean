@@ -24,18 +24,20 @@ function makeBar() {
     '.ticks button.on{background:#7fffd4}' +
     '.ticks button.future{border-radius:2px}' +
     '.sep{width:1px;height:20px;background:#4a4b55;margin:0 2px}' +
+    '.style{border:1px solid #4a4b55;font-size:12px;padding:5px 10px;max-width:190px;overflow:hidden;text-overflow:ellipsis}.style b{color:#7fffd4;font-weight:600}' +
     '.real{color:#9ccfff}' +
-    '@media (max-width:760px){.ticks,.name{display:none}.when{min-width:52px}}' +
+    '@media (max-width:900px){.ticks{display:none}}@media (max-width:760px){.name,.style{display:none}.when{min-width:52px}}' +
     '</style>' +
-    '<div class="bar" role="toolbar" aria-label="Wayback Filter era dial">' +
+    '<div class="bar" role="toolbar" aria-label="Delorean era dial">' +
       '<button class="prev" title="Earlier era  [" aria-label="Earlier era">\u25C0</button>' +
       '<div class="when" aria-live="polite"><span class="year"></span><span class="name"></span></div>' +
       '<button class="next" title="Later era  ]" aria-label="Later era">\u25B6</button>' +
       '<div class="ticks"></div>' +
+      '<button class="style" title="Another style from this era"></button>' +
       '<span class="sep"></span>' +
       '<button class="music" title="Music" aria-pressed="false">\u266A</button>' +
       '<a class="real" target="_blank" rel="noopener" title="Open the Internet Archive\u2019s real capture of this page"></a>' +
-      '<button class="never" title="Never run Wayback Filter on this site">Never here</button>' +
+      '<button class="never" title="Never run Delorean on this site">Never here</button>' +
       '<button class="quit" title="Back to the present (turn the filter off)" aria-label="Turn the filter off">\u2715</button>' +
     '</div>';
   var $ = function (q) { return sh.querySelector(q); };
@@ -49,10 +51,11 @@ function makeBar() {
   function idx() { return ERAS.indexOf(cur); }
   function choose(id) { sset('era', id); tell({ type: 'wbf-era', era: id }); setEra(id, false); }
   function stepEra(d) { var i = Math.max(0, Math.min(ERAS.length - 1, idx() + d)); if (ERAS[i] !== cur) choose(ERAS[i].id); }
+  $('.style').addEventListener('click', function () { nextStyle(); });
   $('.prev').addEventListener('click', function () { stepEra(-1); });
   $('.next').addEventListener('click', function () { stepEra(1); });
   $('.music').addEventListener('click', function () {
-    if (snd.on) stopMusic(); else playMusic((cur && cur.tune) || 'ambient');
+    if (snd.on) stopMusic(); else playMusic((cur && prop('tune')) || 'ambient');
     update();
   });
   $('.quit').addEventListener('click', function () { if (w[KEY]) { w[KEY].off(); w[KEY] = null; } tell({ type: 'wbf-off' }); });
@@ -66,7 +69,7 @@ function makeBar() {
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
     var t = e.target, tag = t && t.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
-    if (e.key === '[') stepEra(-1); else if (e.key === ']') stepEra(1);
+    if (e.key === '[') stepEra(-1); else if (e.key === ']') stepEra(1); else if (e.key === '\\') nextStyle();
   }
   doc.addEventListener('keydown', key, true);
   cleanups.push(function () { doc.removeEventListener('keydown', key, true); });
@@ -78,6 +81,15 @@ function makeBar() {
     $('.prev').disabled = i <= 0; $('.next').disabled = i >= ERAS.length - 1;
     $('.prev').style.opacity = i <= 0 ? '.35' : '1'; $('.next').style.opacity = i >= ERAS.length - 1 ? '.35' : '1';
     Array.prototype.forEach.call(ticks.children, function (b, k) { b.className = (ERAS[k].future ? 'future ' : '') + (k === i ? 'on' : ''); });
+    var sb = $('.style'), many = E.styles.length > 1 && curStyle;
+    sb.style.display = many ? '' : 'none';
+    if (many) {
+      var at = E.styles.indexOf(curStyle) + 1;
+      sb.innerHTML = '<b>\u21BB</b> ' + esc(curStyle.name);
+      var why = PAGE.kind === 'general' ? '' : ' This looks like a ' + ({ news: 'news', reference: 'reference', code: 'code', shop: 'shopping', social: 'social', media: 'media', personal: 'personal', corporate: 'company', app: 'web app' }[PAGE.kind]) + ' site, which decides the style that opens first.';
+      sb.title = 'Style ' + at + ' of ' + E.styles.length + ' for ' + E.label + '. Click for the next one.' + why;
+      sb.setAttribute('aria-label', E.label + ' style: ' + curStyle.name + '. Click for the next style.');
+    }
     $('.music').setAttribute('aria-pressed', snd.on ? 'true' : 'false');
     $('.music').title = snd.on ? 'Music is on. Click to stop it.' : 'Play this era\u2019s music';
     var real = $('.real');

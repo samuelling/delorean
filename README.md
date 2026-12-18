@@ -1,30 +1,46 @@
-# Wayback Filter
+# Delorean
 
 Put an era dial on any web page and turn it. The page keeps its own words, links and pictures; everything else changes decade. It runs live in your browser with no server, no AI and no dependencies.
 
 It comes as a **Chrome extension** (one toolbar button, works everywhere) and as a **bookmarklet**. Both run the same script.
 
-| Stop | Era | What you get |
+| Stop | Era | Styles (the first is the all-purpose one) |
 |---|---|---|
-| 1985 | Dial-up BBS | 80 columns, 16 colors, a lettered main menu, a modem handshake, pictures as 8-color dithers |
-| 1993 | The first web pages | Grey background, Times, blue links, no tables, full-width text |
-| 1996 | Early commercial web | Narrow fixed page, section buttons down the left, a "widen your window" ruler |
-| 1999 | GeoCities home page | Tiled backgrounds, Comic Sans, flames, a spinning @, a guestbook, a webring, MIDI-style music |
-| 2002 | Dot-com portal | Tabs, boxed modules, 11 px Arial, a banner ad, a poll |
-| 2006 | Social profile page | Stars, hot pink, a Top 8, a profile song, friends' comments |
-| 2009 | Web 2.0 | Gloss, rounded corners, a BETA badge, a tag cloud |
-| 2014 | Flat design | One color, thin type, a hero band, a hamburger menu |
+| 1985 | Before the web | ANSI bulletin board · Phosphor terminal · Teletext · Online service |
+| 1993 | The first web | Grey browser page · Gopher menu · Text-mode browser |
+| 1996 | The web goes public | Company brochure · Textured home page · Frames site · Webzine |
+| 1999 | Personal home pages | Deep Space · Parchment · Hot Pink Argyle · Matrix Green · Sky and Clouds · Disco Checker |
+| 2002 | The dot-com web | News portal · Web directory · Skip-intro company site · Message board |
+| 2006 | Profiles and blogs | Decorated profile · Default profile · Weblog · Video-sharing site |
+| 2009 | Web 2.0 | Glossy start-up · Social news · Microblog · Wiki article · Dark showroom |
+| 2014 | Flat design | Landing page · Paper cards · Long read · Start-screen tiles |
 | NOW | The present | The page as shipped |
-| 2030 | The answer page | A guess: you ask the page, and it briefs you from its own headings |
-| 2040 | The agent web | A guess: software read the page for you, and you get the receipt |
+| 2030 | The answer page | Briefing · Conversation · Voice · Spatial panes |
+| 2040 | The agent web | Agent receipt · Agent-to-agent log · Machine-readable page · One-line notice |
+| 2126 | After the page | Overhead · Remembered · Weather · One mark |
 
-The stops from 1996 on were tuned against a study of one long-lived site: [nytimes.com from 1996 to 2026](docs/nytimes-study.md). The two future stops are extrapolations of the trend that study ends on, and are built by rule from the page's own headings, links and buttons.
+The stops from 1996 on were tuned against a study of one long-lived site: [nytimes.com from 1996 to 2026](docs/nytimes-study.md).
+
+### Styles, and matching them to the site
+
+No year had one look. Each stop has several styles, and the one a site opens with depends on what kind of site it seems to be. The page is sorted into one of nine kinds (news, reference, code, shopping, social, media, personal, company, web app) from its address, what its metadata says it is, and its shape: how many headings, links, prices, code blocks, form fields. A news site lands on teletext in 1985 and a news portal in 2002; a code repository gets a green terminal, a frames site and a wiki. A site that gives no clue gets one of the all-purpose styles, the same one each visit. Some styles also borrow the site's own accent colour.
+
+Press **↻** on the dial (or `\`) for the next style. The choice is remembered for that site and era. The options page can switch matching off in favour of a random style.
+
+### The three guesses
+
+The future stops are extrapolations, built by rule from the page's own headings, links and buttons. No AI is involved.
+
+- **2030**: you stop reading the page. Something reads it and briefs you, as cards, a conversation, a voice, or panes hung in a room. The page is a footnote.
+- **2040**: pages are written for software. Your agent goes instead of you, and what reaches you is a receipt, a transcript, the raw data, or a single line. The page is shown to a person only on request.
+- **2126**: there is no page, no site, and probably no screen. What a publisher has to say reaches you as something overhead, as something you find you already know, as the weather of a place, or as one mark handed over whole. A 2026 screen can only draw a picture of that, so each form is a drawing made from the page's headings. **As words** brings the page back.
 
 ## Using it
 
 Press the toolbar button (or `Alt+Shift+G`). A small dial appears at the bottom of the page:
 
 - **◀ ▶**, or the `[` and `]` keys: one era earlier or later. The dots jump straight to an era.
+- **↻ style name**, or the `\` key: the next style for this era.
 - **♪**: play or stop that era's music. Nothing plays until you ask.
 - **Real 1999 ↗**: opens the Internet Archive's actual capture of this page for that year.
 - **Never here**: exempt this site from live mode (extension only).
@@ -34,13 +50,13 @@ The page is restored exactly as it was.
 
 ## Chrome extension
 
-The extension lives in `extension/`; `dist/wayback-filter-extension.zip` is the same folder zipped.
+The extension lives in `extension/`; `dist/delorean-extension.zip` is the same folder zipped.
 
 1. Open `chrome://extensions` and switch on **Developer mode**.
 2. Click **Load unpacked** and choose the `extension` folder (or the unzipped download).
-3. Pin **Wayback Filter**, open any site, and click the rainbow **W**.
+3. Pin **Delorean**, open any site, and click the rainbow **D**.
 
-Right-click the button and choose **Options** for the starting era, the 1999 theme, the extras, and **live Wayback mode**, which applies the filter to every page as you browse.
+Right-click the button and choose **Options** for the starting era, how styles are chosen, the extras, and **live mode**, which applies the filter to every page as you browse.
 
 - A click grants the extension access to that one tab (`activeTab`). It asks for nothing else up front.
 - Live mode needs access to every site, so Chrome asks when you switch it on, and the extension hands the permission back when you switch it off.
@@ -51,7 +67,7 @@ Right-click the button and choose **Options** for the starting era, the 1999 the
 
 ## Bookmarklet
 
-Open `index.html`, drag the **Wayback Filter** button to your bookmarks bar, then click it on any site. Sites with a strict Content Security Policy (GitHub, some banks) block bookmarklets; use the extension there.
+Open `index.html`, drag the **Delorean** button to your bookmarks bar, then click it on any site. Sites with a strict Content Security Policy (GitHub, some banks) block bookmarklets; use the extension there.
 
 ## How it works
 
@@ -59,10 +75,10 @@ Open `index.html`, drag the **Wayback Filter** button to your bookmarks bar, the
 
 1. **Read the page first** (`00-core.js`). Before any restyling, note what the page is hiding (closed menus, dialogs, off-screen drawers), which elements use flex or grid, which images are real pictures, and what its navigation, headings and buttons are. Overlays pinned to the window, empty ad slots and icon-only buttons are set aside.
 2. **Strip and flatten** (`30-engine.js`). One shared stylesheet removes modern styling and stacks the layout. The styles sit in cascade layers and are all `!important`, which makes them beat the page's own CSS, including its `!important` utility classes, whatever their specificity.
-3. **Dress for the era** (`50-`, `51-`, `52-eras-*.js`). Each era is a block of CSS plus a function that builds its furniture (masthead, sidebar, footer) from the page's own navigation.
+3. **Dress for the era** (`51-era-1985.js` to `61-era-2126.js`). Each era holds several styles. A style is a block of CSS plus a function that builds its furniture (masthead, sidebar, footer) from the page's own navigation, and a list of the kinds of site it suits. The engine scores the styles against the kind of page and opens the best one.
 4. **Keep up** (`90-main.js`). When the page adds content later, the new parts are read with the page's own layout briefly back in force.
 
-The animated pixel art (`10-sprites.js`) is drawn on small canvases, and the music and modem sounds (`20-audio.js`) are synthesized, so there are no image or sound files to load. Pictures get their 216-color look from an SVG dithering filter.
+The far-future scenes are drawn on one full-window canvas. The animated pixel art (`10-sprites.js`) is drawn on small canvases, and the music and modem sounds (`20-audio.js`) are synthesized, so there are no image or sound files to load. Pictures get their 216-color look from an SVG dithering filter.
 
 ## Build and test
 
@@ -71,7 +87,8 @@ npm install                       # only needed for terser (minifier)
 node build.js                     # wayback.js, dist/, index.html, extension/wayback.js
 pip install playwright pillow     # then: playwright install chromium
 python3 tools/test/run.py "$PWD" /tmp/shots                       # the extension, end to end
-python3 tools/test/eras.py "$PWD" /tmp/shots "$PWD/tools/test/news.html"   # a screenshot of every era
+python3 tools/test/styles.py "$PWD" /tmp/shots "$PWD/tools/test/news.html" # a screenshot of every style of every era
+python3 tools/test/styles.py "$PWD" /tmp/shots https://example.com flat,after # or of some eras, on a live site
 ```
 
 `tools/test/news.html` is a stand-in for a modern news front page, built from the things that trip a restyler. The end-to-end test loads the extension into Chromium; its copy of the manifest holds site permission up front, because a script cannot perform the toolbar click that grants `activeTab`.
@@ -86,4 +103,4 @@ python3 tools/test/eras.py "$PWD" /tmp/shots "$PWD/tools/test/news.html"   # a s
 
 - A Safari build (the same extension wrapped with Apple's converter) and a Chrome Web Store listing
 - A page with its own address bar that shows any site through the dial, for phones
-- More stops: 1989 Gopher, 2018 dark-mode app
+- More stops and styles: 2018 dark-mode app, a 2004 photo-sharing site, a 1997 push channel

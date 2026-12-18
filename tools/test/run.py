@@ -14,11 +14,11 @@ ok = True
 def check(name, cond, extra=''):
     global ok; ok = ok and bool(cond); print(('PASS ' if cond else 'FAIL ') + name, '' if cond else extra)
 STATE = """() => ({on: !!document.querySelector('style[data-wbf]') && document.querySelector('style[data-wbf]').textContent.length > 0,
-  era: document.documentElement.getAttribute('data-wbf-era'), splash: !!document.querySelector('.wbf-splash'),
+  era: document.documentElement.getAttribute('data-wbf-era'), style: document.documentElement.getAttribute('data-wbf-style'), kind: document.documentElement.getAttribute('data-wbf-kind'), splash: !!document.querySelector('.wbf-splash'),
   bg: getComputedStyle(document.body).backgroundColor, font: getComputedStyle(document.body).fontFamily,
   bar: !!document.querySelector('.wbf-bar-host'), pending: !!document.getElementById('wbf-pending'),
   secret: /SECRET/.test(document.body.innerText)})"""
-LEFT = "document.querySelectorAll('[class*=wbf-],[data-wbf-hide],[data-wbf-flat],[data-wbf-pic],[data-wbf-nav],[data-wbf-head],[data-wbf-show],[data-wbf-h],[data-wbf-embed],style[data-wbf]').length + document.documentElement.getAttributeNames().filter(a => a.startsWith('data-wbf')).length"
+LEFT = "document.querySelectorAll('[class*=wbf-],[data-wbf-hide],[data-wbf-flat],[data-wbf-pic],[data-wbf-nav],[data-wbf-head],[data-wbf-show],[data-wbf-h],[data-wbf-embed],[data-wbf-n],style[data-wbf]').length + document.documentElement.getAttributeNames().filter(a => a.startsWith('data-wbf')).length"
 try:
     with sync_playwright() as p:
         ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(), channel='chromium', headless=True,
@@ -55,31 +55,74 @@ try:
         sw.evaluate("() => chrome.storage.sync.set({splash:false})")
         click_button(tid); pg.wait_for_timeout(400)
         eras = pg.evaluate("document.querySelector('.wbf-bar-host').shadowRoot.querySelectorAll('.ticks button').length")
-        check('dial: eleven stops', eras == 11, str(eras))
+        check('dial: twelve stops', eras == 12, str(eras))
         seen = []
         for i in range(4): pg.keyboard.press('['); pg.wait_for_timeout(150)
         seen.append(pg.evaluate(STATE)['era'])
         check('dial: [ walks back to 1985', seen[-1] == 'bbs' and badge(tid) == '1985', f'{seen} {badge(tid)}')
         order = ['bbs']
-        for i in range(10):
+        for i in range(11):
             pg.keyboard.press(']'); pg.wait_for_timeout(180); order.append(pg.evaluate(STATE)['era'])
-        check('dial: ] walks forward through every era in order', order == ['bbs','mosaic','netscape','geocities','portal','profile','web2','flat','now','answer','agent'], str(order))
-        check('dial: choice saved for next time', setting('era') == 'agent' and badge(tid) == '2040', f"{setting('era')} {badge(tid)}")
-        check('2040: page body hidden until asked for', pg.evaluate("getComputedStyle(document.querySelector('main')).display") == 'none' or pg.evaluate("!document.querySelector('main').offsetParent"))
-        pg.click('.wbf-alt'); pg.wait_for_timeout(100)
+        check('dial: ] walks forward through every era in order', order == ['bbs','mosaic','netscape','geocities','portal','profile','web2','flat','now','answer','agent','after'], str(order))
+        pg.wait_for_timeout(900)
+        check('dial: choice saved for next time', setting('era') == 'after' and badge(tid) == '2126', f"{setting('era')} {badge(tid)}")
+        hidden = "getComputedStyle(document.querySelector('main')).display == 'none' || !document.querySelector('main').offsetParent"
+        drawn = pg.evaluate("(() => { const c = document.querySelector('.wbf-layer canvas'); if (!c) return 0; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4000) if (d[i] + d[i+1] + d[i+2] > 60) n++; return n; })()")
+        check('2126: no page, a drawing instead', pg.evaluate(hidden) and drawn > 5, f'drawn={drawn}')
+        pg.click('.wbf-layer .wbf-human'); pg.wait_for_timeout(100)
+        check('2126: the words come back on request', pg.evaluate("!!document.querySelector('main').offsetParent"))
+        pg.keyboard.press('['); pg.wait_for_timeout(250)
+        check('2040: page body hidden until asked for', pg.evaluate(STATE)['era'] == 'agent' and pg.evaluate(hidden))
+        pg.click('.wbf-top .wbf-human'); pg.wait_for_timeout(100)
         check('2040: human view on request', pg.evaluate("!!document.querySelector('main').offsetParent"))
-        pg.keyboard.press('['); pg.keyboard.press('['); pg.wait_for_timeout(200)
+        pg.keyboard.press('['); pg.keyboard.press('['); pg.wait_for_timeout(250)
         check('now: page shown untouched, dial kept', pg.evaluate(STATE)['era'] == 'now' and not pg.evaluate(STATE)['on'] and pg.evaluate(STATE)['bar'])
+
+        # 2b. Styles: matched to the kind of site, cycled with the backslash key, remembered per site
+        for i in range(8): pg.keyboard.press('['); pg.wait_for_timeout(150)
+        s = pg.evaluate(STATE)
+        check('styles: a news site is recognised and 1985 opens as teletext', s['kind'] == 'news' and s['era'] == 'bbs' and s['style'] == 'teletext', json.dumps(s))
+        for i in range(4): pg.keyboard.press(']'); pg.wait_for_timeout(150)
+        s = pg.evaluate(STATE)
+        check('styles: 2002 opens as the news portal', s['era'] == 'portal' and s['style'] == 'news', json.dumps(s))
+        label = "document.querySelector('.wbf-bar-host').shadowRoot.querySelector('.style').textContent"
+        check('styles: the dial names the style', 'News portal' in pg.evaluate(label), pg.evaluate(label))
+        cyc = [s['style']]
+        for i in range(4):
+            pg.keyboard.press('\\'); pg.wait_for_timeout(200); cyc.append(pg.evaluate(STATE)['style'])
+        check('styles: backslash goes round all four 2002 styles and back', cyc == ['news', 'directory', 'intro', 'board', 'news'], str(cyc))
+        pg.evaluate("document.querySelector('.wbf-bar-host').shadowRoot.querySelector('.style').click()"); pg.wait_for_timeout(200)
+        check('styles: so does the button on the dial', pg.evaluate(STATE)['style'] == 'directory')
+        pg.keyboard.press(']'); pg.wait_for_timeout(150); pg.keyboard.press('['); pg.wait_for_timeout(200)
+        check('styles: the choice survives leaving the era and coming back', pg.evaluate(STATE)['style'] == 'directory')
+        pg.reload(); tid = tab_id(f'{B}/news'); click_button(tid); pg.wait_for_timeout(500)
+        s = pg.evaluate(STATE)
+        check('styles: and a reload of the site', s['era'] == 'portal' and s['style'] == 'directory' and badge(tid) == '2002', json.dumps(s) + badge(tid))
+        errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        total = 0
+        for i in range(3): pg.keyboard.press('['); pg.wait_for_timeout(120)
+        for e in range(12):
+            first = pg.evaluate(STATE)['style']; n = 0
+            while True:
+                n += 1; total += 1
+                wide = pg.evaluate("document.documentElement.scrollWidth")
+                if wide > 1110: errs.append(f"{pg.evaluate(STATE)['era']}/{pg.evaluate(STATE)['style']} is {wide}px wide")
+                pg.keyboard.press('\\'); pg.wait_for_timeout(120)
+                if pg.evaluate(STATE)['style'] == first or n > 8: break
+            pg.keyboard.press(']'); pg.wait_for_timeout(150)
+        check('styles: all of them apply without an error or a sideways scrollbar', total >= 44 and not errs, f'{total} styles, {errs}')
         pg.evaluate("document.querySelector('.wbf-bar-host').shadowRoot.querySelector('.quit').click()"); pg.wait_for_timeout(300)
         check('dial: X turns the filter off and clears the badge', pg.evaluate(LEFT) == 0 and badge(tid) == '', f'{pg.evaluate(LEFT)} {badge(tid)}')
         pg.close()
 
-        # 3. Settings: theme, sparkles, counter and guestbook
-        sw.evaluate("() => chrome.storage.sync.set({era:'geocities', theme:'Hot Pink Argyle', splash:false, sparkles:false})")
+        # 3. Settings: style choice, sparkles, counter and guestbook
+        sw.evaluate("() => chrome.storage.local.clear()")           # forget the styles chosen for this host above
+        sw.evaluate("() => chrome.storage.sync.set({era:'geocities', splash:false, sparkles:false})")
         pg = ctx.new_page(); pg.goto(f'{B}/demo.html'); tid = tab_id(f'{B}/demo')
         click_button(tid); pg.wait_for_timeout(400)
         s = pg.evaluate(STATE)
-        check('settings: chosen 1999 theme used, entrance screen skipped', s['bg'] == 'rgb(255, 0, 170)' and not s['splash'], json.dumps(s))
+        check('settings: a company page opens 1999 under the sky, entrance screen skipped', s['kind'] == 'corporate' and s['style'] == 'sky' and s['bg'] == 'rgb(102, 204, 255)' and not s['splash'], json.dumps(s))
         pg.mouse.move(200, 200); pg.mouse.move(260, 240); pg.wait_for_timeout(100)
         check('settings: sparkles off', pg.evaluate("document.querySelectorAll('.wbf-sparkle').length") == 0)
         n1 = pg.evaluate("document.querySelector('.wbf-counter').textContent")
@@ -89,9 +132,9 @@ try:
         check('counter: goes up by one per visit', int(n2) == int(n1) + 1, f'{n1} -> {n2}')
         check('guestbook: entry is still there after a reload', 'hello from the test' in pg.inner_text('.wbf-gb-list'))
         pg.screenshot(path=f'{OUT}/ext-geocities.png'); pg.close()
-        sw.evaluate("() => chrome.storage.sync.set({theme:'random', splash:true, sparkles:true})")
+        sw.evaluate("() => chrome.storage.sync.set({splash:true, sparkles:true})")
 
-        # 4. Live Wayback mode
+        # 4. Live mode
         pg = ctx.new_page(); pg.goto(f'{B}/demo.html'); pg.wait_for_timeout(600)
         check('live mode: off by default', not pg.evaluate(STATE)['on']); pg.close()
         op = ctx.new_page(); op.set_viewport_size({'width': 580, 'height': 900}); op.goto(f'chrome-extension://{ext_id}/options.html'); op.wait_for_timeout(300)

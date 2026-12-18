@@ -195,10 +195,10 @@ function gatherNav() {
 function gatherHeads() {
   var out = [], seenText = {};
   var hs = doc.querySelectorAll('h1, h2, h3, [data-wbf-h]');
-  for (var i = 0; i < hs.length && out.length < 10; i++) {
+  for (var i = 0; i < hs.length && out.length < 24; i++) {
     var h = hs[i];
     if (h.closest('.wbf-keep') || h.closest('[data-wbf-hide]') || h.closest('nav') || h.closest('footer') || h.closest('[data-wbf-head]')) continue;
-    var t = clip(h.textContent || '', 110);
+    var t = clip(h.innerText || h.textContent || '', 110);
     if (t.length < 12 || seenText[t]) continue;
     seenText[t] = 1;
     var a = h.closest('a[href]') || h.querySelector('a[href]');
@@ -208,6 +208,19 @@ function gatherHeads() {
       for (var j = 0; j < ps.length; j++) { if ((ps[j].textContent || '').trim().length > 40 && !ps[j].contains(h) && !ps[j].closest('[data-wbf-hide]')) { p = ps[j]; break; } }
     }
     out.push({ t: t, h: a ? a.href : '', p: p ? clip(p.textContent, 170) : '' });
+  }
+  // A page with hardly any headings (a file listing, a feed, an app) still has things to say:
+  // take its longer links as the items instead.
+  if (out.length < 5) {
+    var as = doc.querySelectorAll('a[href]');
+    for (var k = 0; k < as.length && out.length < 16; k++) {
+      var l = as[k];
+      if (l.closest('.wbf-keep') || l.closest('[data-wbf-hide]') || l.closest('nav') || l.closest('footer') || l.closest('[data-wbf-head]') || l.closest('[data-wbf-nav]')) continue;
+      var lt = clip(l.innerText || l.textContent || '', 110);
+      if (lt.length < 24 || lt.split(' ').length < 4 || seenText[lt]) continue;
+      seenText[lt] = 1;
+      out.push({ t: lt, h: l.href, p: '' });
+    }
   }
   return out;
 }
@@ -227,6 +240,103 @@ function gatherActions() {
   if (doc.querySelector('input[type=search], form[role=search]') && !seenText.search) out.push({ t: 'Search', h: '' });
   return out;
 }
+// ---- What kind of site is this? ----------------------------------------------------------------
+// Each era has several styles, and the one that opens is the one that suits the page: a news front
+// page gets the 2002 news portal, a code host gets the 2002 message board. This is a rule of thumb
+// built from the address, the page's own metadata and its shape. Nothing leaves the browser.
+function metaOf(name) {
+  var m = doc.querySelector('meta[property="' + name + '"], meta[name="' + name + '"]');
+  return m ? (m.getAttribute('content') || '') : '';
+}
+function classify() {
+  var sc = { news: 0, reference: 0, code: 0, shop: 0, social: 0, media: 0, personal: 0, corporate: 0, app: 0 };
+  var h = host, og = metaOf('og:type').toLowerCase();
+  var text = (doc.body.innerText || '').slice(0, 40000);
+  var words = text.split(/\s+/).length, links = doc.links.length;
+  function n(sel) { return doc.querySelectorAll(sel).length; }
+  function hits(re) { var m = text.match(re); return m ? m.length : 0; }
+  // 1. the address
+  if (/(^|\.)(news|nytimes|washingtonpost|theguardian|bbc|cnn|reuters|apnews|npr|wsj|bloomberg|politico|axios|theatlantic|newyorker|latimes|aljazeera|economist|ft|usatoday|nbcnews|cbsnews|abcnews|foxnews|vox|slate|time)\./.test(h) || /(times|herald|tribune|gazette|post|journal|daily|chronicle|globe)\b/.test(h.split('.')[0])) sc.news += 5;
+  if (/wikipedia|wiktionary|wiki|fandom|britannica|dictionary|arxiv|pubmed|ncbi|readthedocs|(^|\.)docs\.|(^|\.)developer\.|mdn|stackexchange|scholar|\.edu$|\.gov$/.test(h)) sc.reference += 5;
+  if (/github|gitlab|bitbucket|npmjs|pypi|crates\.io|stackoverflow|codepen|sourceforge|rubygems|packagist|hex\.pm|pkg\.go\.dev|huggingface/.test(h)) sc.code += 6;
+  if (/amazon|ebay|etsy|walmart|target|bestbuy|aliexpress|ikea|wayfair|shopify|(^|\.)shop\.|(^|\.)store\./.test(h)) sc.shop += 6;
+  if (/reddit|twitter|(^|\.)x\.com|facebook|instagram|mastodon|bsky|threads|tumblr|linkedin|ycombinator|discourse|forum|community|quora|lemmy|discord/.test(h)) sc.social += 6;
+  if (/youtube|vimeo|twitch|spotify|soundcloud|netflix|tiktok|bandcamp|imdb|flickr|dailymotion|letterboxd|podcasts?/.test(h)) sc.media += 6;
+  if (/github\.io|substack|medium|wordpress|blogspot|neocities|bearblog|ghost\.io|(^|\.)blog\.|~/.test(h + w.location.pathname)) sc.personal += 4;
+  // 2. what the page says it is
+  if (og === 'article') { sc.news += 2; sc.personal += 1; }
+  if (og.indexOf('product') === 0) sc.shop += 4;
+  if (og.indexOf('video') === 0 || og.indexOf('music') === 0) sc.media += 4;
+  if (og === 'profile') { sc.personal += 3; sc.social += 2; }
+  var ld = '';
+  Array.prototype.forEach.call(doc.querySelectorAll('script[type="application/ld+json"]'), function (x) { if (ld.length < 20000) ld += x.textContent; });
+  if (/"NewsArticle"|"NewsMediaOrganization"|"ReportageNewsArticle"/.test(ld)) sc.news += 4;
+  if (/"Product"|"Offer"/.test(ld)) sc.shop += 3;
+  if (/"VideoObject"|"MusicRecording"|"Movie"|"PodcastEpisode"/.test(ld)) sc.media += 3;
+  if (/"SoftwareSourceCode"|"SoftwareApplication"/.test(ld)) sc.code += 3;
+  if (/"Person"|"BlogPosting"|"Blog"/.test(ld)) sc.personal += 2;
+  if (/"ScholarlyArticle"|"TechArticle"|"FAQPage"|"HowTo"/.test(ld)) sc.reference += 3;
+  // 3. its shape
+  var heads = n('h1,h2,h3,[data-wbf-h]'), times = n('time'), code = n('pre,code'), inputs = n('input,select,textarea'), buttons = n('button,[role=button]');
+  if (heads >= 10 && links > 120 && words / Math.max(1, links) < 12) sc.news += 3;
+  if (times >= 6) { sc.news += 1; sc.social += 1; }
+  if (code >= 6) sc.code += 3; else if (code >= 2) sc.code += 1;
+  if (words > 2500 && links / words < 0.06) sc.reference += 2;
+  if (n('sup.reference,.mw-parser-output,#toc,.toc,nav[aria-label*="ontents"]')) sc.reference += 3;
+  var prices = hits(/[$\u20ac\u00a3]\s?\d[\d,]*(\.\d\d)?/g);
+  if (prices >= 6) sc.shop += 3;
+  if (/add to (cart|bag|basket)|buy now|checkout|free shipping/i.test(text)) sc.shop += 3;
+  if (n('video,audio,[data-wbf-embed]') >= 2) sc.media += 2;
+  if (hits(/\b(reply|replies|upvote|retweet|repost|followers|comments?)\b/gi) >= 8) sc.social += 3;
+  if (/\b(about me|my (blog|photos|projects|cv|resume)|i am a|i'm a)\b/i.test(text)) sc.personal += 3;
+  if (words < 900 && links < 90 && /\b(pricing|get started|request a demo|contact sales|our customers|solutions|start for free|free trial|book a demo)\b/i.test(text)) sc.corporate += 5;
+  if (/\b(all rights reserved|careers|investors|press)\b/i.test(text) && words < 1500) sc.corporate += 1;
+  if ((inputs >= 8 || buttons >= 30) && words < 700) sc.app += 4;
+  if (n('[role=application],[role=grid],[contenteditable=true]')) sc.app += 2;
+  var order = Object.keys(sc).sort(function (a, b) { return sc[b] - sc[a]; });
+  return { kind: sc[order[0]] >= 3 ? order[0] : 'general', kind2: sc[order[1]] >= 2 ? order[1] : '', scores: sc };
+}
+
+// The site's own signature colour, so some styles can keep a thread of the original.
+function rgbOf(str) { var m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?/.exec(str || ''); return m ? [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]] : null; }
+function lum(c) { return (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255; }
+function sat(c) { var mx = Math.max(c[0], c[1], c[2]), mn = Math.min(c[0], c[1], c[2]); return mx ? (mx - mn) / mx : 0; }
+function hexOf(c) { return '#' + c.slice(0, 3).map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join(''); }
+function hueOf(c) {
+  var r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, hh = 0;
+  if (d) { hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; }
+  return Math.round(((hh * 60) + 360) % 360);
+}
+function readColours() {
+  var probe = el('span'); probe.style.color = metaOf('theme-color') || 'transparent';
+  doc.body.appendChild(probe);
+  var best = rgbOf(w.getComputedStyle(probe).color);
+  doc.body.removeChild(probe);
+  if (best && (best[3] === 0 || sat(best) < 0.3 || lum(best) > 0.9)) best = null;
+  if (!best) {
+    var cand = doc.querySelectorAll('a[href], button, [role=button]'), score = 0;
+    for (var i = 0; i < cand.length && i < 80; i++) {
+      var cs = w.getComputedStyle(cand[i]), list = [rgbOf(cs.backgroundColor), rgbOf(cs.color)];
+      for (var j = 0; j < 2; j++) {
+        var c = list[j];
+        if (!c || c[3] < 0.5) continue;
+        var v = sat(c) * (j === 0 ? 1.3 : 1) * (lum(c) > 0.08 && lum(c) < 0.85 ? 1 : 0.2);
+        if (v > score) { score = v; best = c; }
+      }
+    }
+    if (score < 0.35) best = null;
+  }
+  var bg = rgbOf(w.getComputedStyle(doc.body).backgroundColor);
+  if (!bg || bg[3] < 0.5) bg = rgbOf(w.getComputedStyle(root).backgroundColor);
+  if (!bg || bg[3] < 0.5) bg = [255, 255, 255, 1];
+  return { accent: best ? hexOf(best) : '', hue: best ? hueOf(best) : hash(host) % 360, dark: lum(bg) < 0.35 };
+}
+// A stable made-up number for each headline (votes, views), so every style shows the same ones.
+Array.prototype.forEach.call(doc.querySelectorAll('h1,h2,h3,[data-wbf-h]'), function (h) {
+  if (h.closest('.wbf-keep') || h.closest('[data-wbf-hide]')) return;
+  mark(h, 'data-wbf-n', String(12 + hash((h.textContent || '').trim()) % 2400));
+});
+
 var meta = doc.querySelector('meta[property="og:site_name"]');
 var host = (w.location.hostname || 'localhost').replace(/^www\./, '');
 var PAGE = {
@@ -241,3 +351,6 @@ var PAGE = {
   imgs: doc.images.length,
   forms: doc.forms.length
 };
+(function () { var k = classify(), c = readColours(); PAGE.kind = k.kind; PAGE.kind2 = k.kind2; PAGE.scores = k.scores; PAGE.accent = c.accent; PAGE.hue = c.hue; PAGE.dark = c.dark; })();
+// Black or white, whichever reads on the given colour.
+function inkOn(hex) { var c = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]; return lum(c) > 0.55 ? '#000' : '#fff'; }

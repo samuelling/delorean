@@ -1,14 +1,15 @@
-// Wayback Filter: background service worker.
+// Delorean: background service worker.
 // Click the toolbar button (or Alt+Shift+G) to toggle the filter on the current tab. With live
-// Wayback mode on, auto.js asks for it on every page load, except on the sites listed as exceptions.
+// live mode on, auto.js asks for it on every page load, except on the sites listed as exceptions.
 
 const DEFAULTS = {
-  era: 'geocities', theme: 'random', splash: true, music: true, sparkles: true, dialup: true, always: false,
+  era: 'geocities', variety: 'match', splash: true, music: true, sparkles: true, dialup: true, always: false,
   // Live mode leaves these alone from the start: mail, calendars, documents, and this assistant.
   exclude: ['claude.ai', 'mail.google.com', 'calendar.google.com', 'docs.google.com', 'accounts.google.com', 'outlook.office.com', 'outlook.office365.com', 'outlook.live.com']
 };
-const LABEL = { bbs: '1985', mosaic: '1993', netscape: '1996', geocities: '1999', portal: '2002', profile: '2006', web2: '2009', flat: '2014', now: 'NOW', answer: '2030', agent: '2040' };
+const LABEL = { bbs: '1985', mosaic: '1993', netscape: '1996', geocities: '1999', portal: '2002', profile: '2006', web2: '2009', flat: '2014', now: 'NOW', answer: '2030', agent: '2040', after: '2126' };
 const AUTO_ID = 'wbf-auto';
+let eraTimer = null;
 const ALL_SITES = ['http://*/*', 'https://*/*'];
 
 async function settings() {
@@ -29,7 +30,7 @@ async function isOn(tabId) {
 async function showState(tabId, era) {
   await chrome.action.setBadgeBackgroundColor({ tabId, color: '#ff00aa' });
   await chrome.action.setBadgeText({ tabId, text: era ? (LABEL[era] || 'on') : '' });
-  await chrome.action.setTitle({ tabId, title: era ? 'Back to the present (turn the filter off)' : 'Wayback Filter: change this page\u2019s era' });
+  await chrome.action.setTitle({ tabId, title: era ? 'Back to the present (turn the filter off)' : 'Delorean: change this page\u2019s era' });
 }
 
 // auto = true when a page load asked for it (live mode): never toggles off, and skips splash screens.
@@ -37,17 +38,18 @@ async function run(tabId, auto) {
   try {
     if (auto && await isOn(tabId)) return true;
     const s = await settings();
-    const opts = { era: s.era, theme: s.theme, music: s.music, sparkles: s.sparkles, dialup: s.dialup, splash: auto ? false : s.splash, auto: !!auto };
+    const opts = { era: s.era, variety: s.variety, music: s.music, sparkles: s.sparkles, dialup: s.dialup, splash: auto ? false : s.splash, auto: !!auto };
     await chrome.scripting.executeScript({ target: { tabId }, func: (o) => { window.__waybackOptions = o; }, args: [opts] });
     await chrome.scripting.executeScript({ target: { tabId }, files: ['wayback.js'] });
-    await showState(tabId, await isOn(tabId));
+    const on = await isOn(tabId);
+    await showState(tabId, on === 'starting' ? s.era : on);       // the style is still being looked up
     return true;
   } catch (e) {
     // Browser pages (chrome://, the Web Store, PDFs) can't be changed.
     if (!auto) {
       await chrome.action.setBadgeBackgroundColor({ tabId, color: '#888888' });
       await chrome.action.setBadgeText({ tabId, text: 'n/a' });
-      await chrome.action.setTitle({ tabId, title: 'Wayback Filter can\u2019t run on this page' });
+      await chrome.action.setTitle({ tabId, title: 'Delorean can\u2019t run on this page' });
     }
     return false;
   }
@@ -96,7 +98,12 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     return true;                                   // answer comes later
   }
   if (msg.type === 'wbf-era' && LABEL[msg.era]) {
-    chrome.storage.sync.set({ era: msg.era });
+    // Remember the era for next time. Written once the dial stops turning: synced storage allows
+    // only so many writes a minute.
+    clearTimeout(eraTimer);
+    eraTimer = setTimeout(() => chrome.storage.sync.set({ era: msg.era }), 700);
+    showState(tab.id, msg.era);
+  } else if (msg.type === 'wbf-shown' && LABEL[msg.era]) {
     showState(tab.id, msg.era);
   } else if (msg.type === 'wbf-off') {
     showState(tab.id, '');

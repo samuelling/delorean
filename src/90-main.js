@@ -35,8 +35,13 @@ cleanups.push(function () { doc.removeEventListener('load', onLoad, true); });
 
 w[KEY] = {
   eras: ERAS.map(function (E) { return E.id; }),
-  era: function () { return cur && cur.id; },
-  setEra: function (id) { if (ERA[id]) setEra(id, false); },
+  era: function () { return (cur && cur.id) || 'starting'; },
+  style: function () { return curStyle && curStyle.id; },
+  styles: function (id) { return (ERA[id || (cur && cur.id)] || { styles: [] }).styles.map(function (S) { return S.id; }); },
+  kind: function () { return PAGE.kind; },
+  page: function () { return { kind: PAGE.kind, kind2: PAGE.kind2, scores: PAGE.scores, accent: PAGE.accent, hue: PAGE.hue, dark: PAGE.dark }; },
+  setEra: function (id, styleId) { if (ERA[id]) setEra(id, false, styleId); },
+  nextStyle: nextStyle,
   off: function () {
     clearEra();
     root.classList.remove('wbf-calm');
@@ -48,8 +53,6 @@ w[KEY] = {
 function begin(id) {
   if (!w[KEY]) return;                                   // switched off before storage answered
   setEra(ERA[id] ? id : 'geocities', true);
-  var wait = doc.getElementById('wbf-pending');          // live mode hides the page until now
-  if (wait && wait.parentNode) wait.parentNode.removeChild(wait);
 }
 if (O.era && ERA[O.era]) begin(O.era);
 else if (ext) begin('geocities');

@@ -49,19 +49,25 @@ var BASE =
   ':where(body) img[data-wbf-pic]{width:auto;height:auto;max-width:min(100%,340px);display:block;margin:8px auto;object-fit:contain}' +
   ':where(body) svg{max-width:min(100%,160px);max-height:160px;position:static;transform:none}' +
   ':where(body) :is(table){max-width:100%;width:auto;border-collapse:separate}' +
+  ':where(body) :is(table,thead,tbody,tfoot,tr,td,th){height:auto;min-height:0;max-height:none}' +
   ':where(body) :is(td,th){white-space:normal;overflow-wrap:anywhere;padding:3px 5px;vertical-align:top}' +
   ':where(body) :is(button,input,select,textarea){position:static;transform:none;max-width:100%;box-shadow:none;border-radius:0;text-shadow:none;background-image:none;font-size:13px;height:auto;min-height:0;width:auto;margin:2px;letter-spacing:0;text-transform:none}' +
   ':where(body) a{cursor:pointer}' +
   '[data-wbf-flat],[data-wbf-h]{display:block}' +
+  '.wbf-side{position:absolute;left:8px;width:var(--wbf-side,150px);margin:0}' +
   '[data-wbf-embed]{display:block;max-width:min(100%,480px);max-height:300px;overflow:hidden;margin:8px auto;position:static}';
 
 var TOPCSS =
   '[data-wbf-hide]{display:none}' +
   'html[data-wbf-navhide] [data-wbf-nav],html[data-wbf-headhide] [data-wbf-head],html[data-wbf-noembed] [data-wbf-embed]{display:none}' +
   '.wbf-keep,.wbf-keep *{box-sizing:border-box}' +
-  '.wbf-side{position:absolute;left:8px;width:var(--wbf-side,150px);margin:0}' +
-  'html.wbf-has-side body{padding-left:calc(var(--wbf-side,150px) + 20px)}' +
-  'html.wbf-has-side .wbf-top{margin-left:calc(-1 * (var(--wbf-side,150px) + 12px))}' +
+  'html.wbf-has-side:not(.wbf-side-right) body{padding-left:calc(var(--wbf-side,150px) + 20px)}' +
+  'html.wbf-has-side:not(.wbf-side-right):not(.wbf-framed) .wbf-top{margin-left:calc(-1 * (var(--wbf-side,150px) + 12px))}' +
+  'html.wbf-side-right body{padding-right:calc(var(--wbf-side,150px) + 20px)}' +
+  'html.wbf-side-right .wbf-top{margin-right:calc(-1 * (var(--wbf-side,150px) + 12px))}' +
+  'html.wbf-side-right .wbf-side{left:auto;right:8px}' +
+  '.wbf-layer{position:fixed;inset:0;margin:0}' +
+  'html[data-wbf-pageoff]:not([data-wbf-human]) body>*:not(.wbf-keep){display:none}' +
   'html[data-wbf-dial] img[data-wbf-pic]{animation:wbfLoad 2.4s steps(12) both;animation-delay:calc(var(--wbf-i,0) * .35s)}' +
   'html[data-wbf-dither="websafe"] img[data-wbf-pic]{filter:url(#wbf-websafe);image-rendering:pixelated}' +
   'html[data-wbf-dither="ansi"] img[data-wbf-pic]{filter:url(#wbf-ansi);image-rendering:pixelated}' +
@@ -97,40 +103,90 @@ style.setAttribute('data-wbf', '1');
 (doc.head || root).appendChild(style);
 cleanups.push(function () { if (style.parentNode) style.parentNode.removeChild(style); });
 
-// ---- Era registry --------------------------------------------------------------------------------
+// ---- Eras and their styles -------------------------------------------------------------------------
+// An era is a stop on the dial. Each has one or more styles: different looks that were all around
+// in that period. A style can set anything the era sets (css, build, splash, tune, side, ...), and
+// lists the kinds of site it suits best in `fits`, most suitable first.
 var ERAS = [], ERA = {};
-function era(def) { ERAS.push(def); ERA[def.id] = def; }
-var cur = null;                  // the era now showing
+function era(def) {
+  def.styles.forEach(function (S) { S.fits = S.fits || []; });
+  ERAS.push(def); ERA[def.id] = def;
+}
+var cur = null, curStyle = null;   // the era and style now showing
+var eraToken = 0, sessionPick = {};
 var TOP = null, SIDE = null, FOOT = null;
 var origTitle = doc.title;
 var narrow = w.innerWidth < 640;
+function prop(name) { return curStyle && curStyle[name] !== undefined ? curStyle[name] : cur[name]; }
+function styleOf(E, id) { for (var i = 0; i < E.styles.length; i++) if (E.styles[i].id === id) return E.styles[i]; return null; }
+function styleScore(S, i) {
+  // A site that gave no clue gets one of the era's all-purpose styles: the same one each visit,
+  // but not the same one as the next site.
+  if (PAGE.kind === 'general') return (S.fits.indexOf('general') >= 0 ? 1 : 0) + (i === 0 ? 0.05 : 0) + (hash(host + S.id) % 100) / 111;
+  var a = S.fits.indexOf(PAGE.kind), b = PAGE.kind2 ? S.fits.indexOf(PAGE.kind2) : -1;
+  return (a < 0 ? 0 : 3 - Math.min(a, 2)) + (b < 0 ? 0 : (3 - Math.min(b, 2)) * 0.4) + (i === 0 ? 0.5 : 0) + (hash(host + S.id) % 100) / 1000;
+}
+function bestStyle(E) {
+  var best = E.styles[0], top = -1;
+  E.styles.forEach(function (S, i) { var v = styleScore(S, i); if (v > top) { top = v; best = S; } });
+  return best;
+}
 
 function clearEra() {
   eraCleanups.splice(0).forEach(function (f) { try { f(); } catch (e) {} });
   [TOP, SIDE, FOOT].forEach(function (n) { if (n && n.parentNode) n.parentNode.removeChild(n); });
   TOP = SIDE = FOOT = null;
-  Array.prototype.forEach.call(doc.querySelectorAll('.wbf-splash,.wbf-sparkle'), function (n) { n.parentNode.removeChild(n); });
-  root.classList.remove('wbf-has-side');
-  ['data-wbf-era', 'data-wbf-navhide', 'data-wbf-headhide', 'data-wbf-noembed', 'data-wbf-dial', 'data-wbf-dither'].forEach(function (a) { root.removeAttribute(a); });
+  Array.prototype.forEach.call(doc.querySelectorAll('.wbf-splash,.wbf-sparkle,.wbf-layer'), function (n) { n.parentNode.removeChild(n); });
+  root.classList.remove('wbf-has-side', 'wbf-side-right', 'wbf-framed');
+  ['data-wbf-era', 'data-wbf-style', 'data-wbf-kind', 'data-wbf-navhide', 'data-wbf-headhide', 'data-wbf-noembed', 'data-wbf-dial', 'data-wbf-dither', 'data-wbf-human', 'data-wbf-pageoff'].forEach(function (a) { root.removeAttribute(a); });
   root.style.removeProperty('--wbf-side');
   doc.body.style.removeProperty('min-height');
   doc.title = origTitle;
+  if (w.speechSynthesis) { try { w.speechSynthesis.cancel(); } catch (e) {} }
 }
 
-function setEra(id, first) {
-  var E = ERA[id] || ERA.geocities;
+// Which style opens: the one you last chose for this site and era, else the best match for the
+// kind of site (or a random one, if that's the setting).
+function setEra(id, first, styleId) {
+  var E = ERA[id] || ERA.geocities, token = ++eraToken;
+  function go(S) { if (token === eraToken && w[KEY]) applyStyle(E, S, first); }
+  if (styleId && styleOf(E, styleId)) { sessionPick[E.id] = styleOf(E, styleId); return go(sessionPick[E.id]); }
+  if (E.styles.length === 1) return go(E.styles[0]);
+  if (sessionPick[E.id]) return go(sessionPick[E.id]);
+  sget('style:' + E.id + ':' + host, null, function (saved) {
+    var S = styleOf(E, saved);
+    if (!S && E.id === 'geocities' && O.theme) E.styles.forEach(function (x) { if (x.name === O.theme) S = x; });
+    if (!S) S = O.variety === 'random' ? pick(E.styles) : bestStyle(E);
+    sessionPick[E.id] = S;
+    go(S);
+  });
+}
+function nextStyle() {
+  if (!cur || cur.styles.length < 2) return;
+  var S = cur.styles[(cur.styles.indexOf(curStyle) + 1) % cur.styles.length];
+  sessionPick[cur.id] = S;
+  sset('style:' + cur.id + ':' + host, S.id);
+  eraToken++;
+  applyStyle(cur, S, false);
+}
+
+function applyStyle(E, S, first) {
   clearEra();
-  cur = E;
+  cur = E; curStyle = S;
+  tell({ type: 'wbf-shown', era: E.id });                 // for the toolbar badge
   root.setAttribute('data-wbf-era', E.id);
+  root.setAttribute('data-wbf-style', S.id);
+  root.setAttribute('data-wbf-kind', PAGE.kind);
+  var wait = doc.getElementById('wbf-pending');          // live mode hides the page until now
+  if (wait && wait.parentNode) wait.parentNode.removeChild(wait);
   if (E.id === 'now') {                                  // the present: the page exactly as it is
     style.textContent = '';
     if (bar) bar.update();
     return;
   }
-  var theme = E.theme ? E.theme() : null;
   style.textContent = KEYFRAMES + '@layer wbftop,wbfera,wbfbase;' +
     '@layer wbfbase{' + I(H(BASE)) + '}' +
-    '@layer wbfera{' + I(H(E.css(theme))) + '}' +
+    '@layer wbfera{' + I(H(prop('css').call(S))) + '}' +
     '@layer wbftop{' + I(TOPCSS) + '}';
 
   TOP = el('div', 'wbf-keep wbf-top');
@@ -139,23 +195,28 @@ function setEra(id, first) {
   doc.body.insertBefore(TOP, doc.body.firstChild);
   doc.body.appendChild(FOOT);
   if (calm) root.classList.add('wbf-calm');
-  if (E.navhide && PAGE.nav.length) root.setAttribute('data-wbf-navhide', '1');
-  if (E.headhide) root.setAttribute('data-wbf-headhide', '1');
-  if (E.noembed) root.setAttribute('data-wbf-noembed', '1');
-  if (E.dialup && O.dialup !== false && !calm) root.setAttribute('data-wbf-dial', '1');
-  if (E.dither) root.setAttribute('data-wbf-dither', E.dither);
-  if (E.side) root.style.setProperty('--wbf-side', E.side + 'px');
-  try { E.build({ top: TOP, side: narrow ? TOP : SIDE, foot: FOOT, theme: theme }); } catch (e) { if (w.console) console.warn('Wayback Filter:', e); }
+  if (prop('navhide') && PAGE.nav.length) root.setAttribute('data-wbf-navhide', '1');
+  if (prop('headhide')) root.setAttribute('data-wbf-headhide', '1');
+  if (prop('noembed')) root.setAttribute('data-wbf-noembed', '1');
+  if (prop('dialup') && O.dialup !== false && !calm) root.setAttribute('data-wbf-dial', '1');
+  if (prop('dither')) root.setAttribute('data-wbf-dither', prop('dither'));
+  if (prop('pageoff')) root.setAttribute('data-wbf-pageoff', '1');        // the page itself is shown only on request
+  if (prop('side')) root.style.setProperty('--wbf-side', prop('side') + 'px');
+  try { prop('build').call(S, { top: TOP, side: narrow ? TOP : SIDE, foot: FOOT }); } catch (e) { if (w.console) console.warn('Delorean:', e); }
   if (!narrow && SIDE.childNodes.length) {
     doc.body.appendChild(SIDE);
     root.classList.add('wbf-has-side');
-    SIDE.style.setProperty('top', (TOP.offsetHeight + 10) + 'px', 'important');
+    if (prop('sideRight')) root.classList.add('wbf-side-right');
+    if (prop('frame')) root.classList.add('wbf-framed');
+    else SIDE.style.setProperty('top', (TOP.offsetHeight + 10) + 'px', 'important');
     doc.body.style.setProperty('min-height', (TOP.offsetHeight + SIDE.offsetHeight + 60) + 'px', 'important');
   }
-  doc.title = E.title ? E.title(origTitle) : origTitle;
-  if (E.sparkles && O.sparkles !== false && !calm) sparkleTrail();
-  if (snd.on) playMusic(E.tune || 'ambient');             // keep playing, in this era's style
-  if (first && E.splash && O.splash !== false && !O.auto) E.splash(theme);
+  var title = prop('title');
+  doc.title = title ? title.call(S, origTitle) : origTitle;
+  if (prop('sparkles') && O.sparkles !== false && !calm) sparkleTrail();
+  if (snd.on) playMusic(prop('tune') || 'ambient');       // keep playing, in this era's style
+  var splash = prop('splash');
+  if (first && splash && O.splash !== false && !O.auto) splash.call(S);
   if (bar) bar.update();
   w.scrollTo(0, 0);
 }
@@ -242,6 +303,18 @@ function guestbook(o) {
   return box;
 }
 
+// For styles that put the page away: a button that brings it back, and puts it away again.
+function humanToggle(showLabel, hideLabel, cls) {
+  var b = el('button', 'wbf-human' + (cls ? ' ' + cls : '')); b.type = 'button';
+  function label() { b.textContent = root.hasAttribute('data-wbf-human') ? hideLabel : showLabel; }
+  b.addEventListener('click', function () {
+    if (root.hasAttribute('data-wbf-human')) root.removeAttribute('data-wbf-human'); else root.setAttribute('data-wbf-human', '1');
+    label();
+  });
+  label();
+  return b;
+}
+function quiet(box) { ['keydown', 'keyup', 'keypress'].forEach(function (t) { box.addEventListener(t, function (e) { e.stopPropagation(); }); }); return box; }
 function tiled(inner, size) {
   var s = '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '">' + inner + '</svg>';
   return 'url("data:image/svg+xml,' + encodeURIComponent(s) + '")';
