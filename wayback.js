@@ -156,6 +156,16 @@ function scan(node, layout) {
 }
 scan(doc.body, true);
 
+// The site's own banner, which eras with a masthead of their own replace.
+(function () {
+  var heads = doc.querySelectorAll('header, [role=banner]');
+  for (var i = 0; i < heads.length; i++) {
+    var h = heads[i];
+    if (h.closest('.wbf-keep') || h.closest('main, article, section, [data-wbf-hide]')) continue;
+    if ((h.innerText || '').trim().length < 700) mark(h, 'data-wbf-head');       // visible text only: a banner, not an article header
+    break;
+  }
+})();
 // ---- What the page is, in a form every era can reuse ---------------------------------------------
 function visibleText(a) { return clip(a.textContent || a.getAttribute('aria-label') || '', 60); }
 function gatherNav() {
@@ -195,7 +205,7 @@ function gatherHeads() {
   var hs = doc.querySelectorAll('h1, h2, h3, [data-wbf-h]');
   for (var i = 0; i < hs.length && out.length < 10; i++) {
     var h = hs[i];
-    if (h.closest('.wbf-keep') || h.closest('[data-wbf-hide]') || h.closest('nav') || h.closest('footer')) continue;
+    if (h.closest('.wbf-keep') || h.closest('[data-wbf-hide]') || h.closest('nav') || h.closest('footer') || h.closest('[data-wbf-head]')) continue;
     var t = clip(h.textContent || '', 110);
     if (t.length < 12 || seenText[t]) continue;
     seenText[t] = 1;
@@ -203,7 +213,7 @@ function gatherHeads() {
     var p = null, box = h.parentNode;
     for (var up = 0; up < 3 && box && !p; up++, box = box.parentNode) {
       var ps = box.querySelectorAll ? box.querySelectorAll('p') : [];
-      for (var j = 0; j < ps.length; j++) { if ((ps[j].textContent || '').trim().length > 40 && !ps[j].contains(h)) { p = ps[j]; break; } }
+      for (var j = 0; j < ps.length; j++) { if ((ps[j].textContent || '').trim().length > 40 && !ps[j].contains(h) && !ps[j].closest('[data-wbf-hide]')) { p = ps[j]; break; } }
     }
     out.push({ t: t, h: a ? a.href : '', p: p ? clip(p.textContent, 170) : '' });
   }
@@ -225,16 +235,6 @@ function gatherActions() {
   if (doc.querySelector('input[type=search], form[role=search]') && !seenText.search) out.push({ t: 'Search', h: '' });
   return out;
 }
-// The site's own banner, which eras with a masthead of their own replace.
-(function () {
-  var heads = doc.querySelectorAll('header, [role=banner]');
-  for (var i = 0; i < heads.length; i++) {
-    var h = heads[i];
-    if (h.closest('.wbf-keep') || h.closest('main, article, section, [data-wbf-hide]')) continue;
-    if ((h.innerText || '').trim().length < 700) mark(h, 'data-wbf-head');       // visible text only: a banner, not an article header
-    break;
-  }
-})();
 var meta = doc.querySelector('meta[property="og:site_name"]');
 var host = (w.location.hostname || 'localhost').replace(/^www\./, '');
 var PAGE = {
