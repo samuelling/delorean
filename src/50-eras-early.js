@@ -12,7 +12,7 @@ function splashScreen(cssText, html) {
 
 // 1985: you are not on the web. You dialed a phone number and a stranger's computer answered.
 era({
-  id: 'bbs', headhide: true, year: 1985, label: '1985', name: 'Dial-up BBS', tune: null, navhide: true, dither: 'ansi',
+  id: 'bbs', noembed: true, headhide: true, year: 1985, label: '1985', name: 'Dial-up BBS', tune: null, navhide: true, dither: 'ansi',
   title: function (t) { return PAGE.site + ' BBS \u00b7 Node 1'; },
   css: function () {
     return 'html,body{background:#000;color:#aaa}' +
@@ -91,7 +91,7 @@ era({
 
 // 1993: the web is a few thousand pages of grey with blue links, written by physicists.
 era({
-  id: 'mosaic', headhide: true, year: 1993, label: '1993', name: 'The first web pages', tune: null, navhide: true, dither: 'websafe', dialup: true,
+  id: 'mosaic', noembed: true, headhide: true, year: 1993, label: '1993', name: 'The first web pages', tune: null, navhide: true, dither: 'websafe', dialup: true,
   title: function (t) { return PAGE.site + ' Home Page'; },
   css: function () {
     return 'html,body{background:#c0c0c0;color:#000}' +
@@ -121,7 +121,7 @@ era({
 
 // 1996: companies arrive. Pages are narrow, built from tables, and half of each one is a picture.
 era({
-  id: 'netscape', headhide: true, year: 1996, label: '1996', name: 'Early commercial web', tune: 'midnight', navhide: true, side: 124, dither: 'websafe', dialup: true,
+  id: 'netscape', noembed: true, headhide: true, year: 1996, label: '1996', name: 'Early commercial web', tune: 'midnight', navhide: true, side: 124, dither: 'websafe', dialup: true,
   title: function (t) { return PAGE.site + ' on the Web'; },
   css: function () {
     return 'html{background:#fff}body{background:#fff;color:#000;font-family:"Times New Roman",Times,serif;font-size:15px;line-height:1.25;max-width:612px;padding:8px 6px 40px;margin:0}' +
@@ -179,7 +179,7 @@ var GEO = [
 ];
 var geoTheme = null;
 era({
-  id: 'geocities', year: 1999, label: '1999', name: 'GeoCities home page', tune: 'homepage', navhide: true, side: 150, dither: 'websafe', dialup: true, sparkles: true,
+  id: 'geocities', noembed: true, year: 1999, label: '1999', name: 'GeoCities home page', tune: 'homepage', navhide: true, side: 150, dither: 'websafe', dialup: true, sparkles: true,
   title: function (t) { return '~*~ ' + t + ' ~*~ (Under Construction)'; },
   theme: function () {
     if (!geoTheme) { GEO.forEach(function (g) { if (g.name === O.theme) geoTheme = g; }); if (!geoTheme) geoTheme = pick(GEO); }
@@ -260,7 +260,7 @@ era({
 
 // 2002: the portal. Three columns, eleven-pixel type, and a banner ad that wants a word with you.
 era({
-  id: 'portal', headhide: true, year: 2002, label: '2002', name: 'Dot-com portal', tune: 'midnight', navhide: true, side: 150, dialup: true,
+  id: 'portal', noembed: true, headhide: true, year: 2002, label: '2002', name: 'Dot-com portal', tune: 'midnight', navhide: true, side: 150, dialup: true,
   title: function (t) { return PAGE.site + ' - Home'; },
   css: function () {
     return 'html{background:#fff}body{background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.3;max-width:770px;padding:6px 6px 40px}' +

@@ -96,8 +96,29 @@ function clutter(n, cs, layout, tag) {
     var nm = (typeof n.className === 'string' ? n.className : '') + ' ' + (n.id || '');
     if (nm.length > 1 && AD_NAME.test(nm) && !n.querySelector('img,video,a[href]')) return true;
   }
-  if ((tag === 'BUTTON' || n.getAttribute('role') === 'button') && !text && !n.querySelector('img')) return true;
+  var role = n.getAttribute('role');
+  if ((tag === 'BUTTON' || role === 'button') && !text && !n.querySelector('img')) return true;
+  if (text.length < 3 && (role === 'tablist' || role === 'tab' || role === 'progressbar' || role === 'slider' || role === 'scrollbar')) return true;   // carousel dots and the like
   return false;
+}
+function widget(n, layout) {
+  var r = layout ? n.getBoundingClientRect() : null;
+  if (r && r.height > root.scrollHeight * 0.5) return false;                      // that's the whole app, not a widget
+  if (n.shadowRoot) return true;
+  return !!r && r.height > 300 && (n.textContent || '').trim().length < 80;
+}
+// Many sites set their headlines in <p> or <span>. Without the page's type sizes those would sink
+// into the body text, so note what looked like a heading: data-wbf-h="1|2|3" is styled as h1-h3.
+function headingByLook(n, cs, tag) {
+  var fs = parseFloat(cs.fontSize);
+  if (!(fs >= 17.5) || /^H[1-6]$/.test(tag)) return;
+  var wt = parseInt(cs.fontWeight, 10) || 400;
+  var lvl = fs >= 30 ? 1 : fs >= 22 ? 2 : wt >= 600 ? 3 : 0;
+  if (!lvl) return;
+  var own = 0;
+  for (var c = n.firstChild; c; c = c.nextSibling) if (c.nodeType === 3) own += c.nodeValue.trim().length;
+  if (own < 12 || own > 200 || n.closest('h1,h2,h3,h4,h5,h6,[data-wbf-h],button,label')) return;
+  mark(n, 'data-wbf-h', String(lvl));
 }
 function scan(node, layout) {
   var kids = node.children || [];
@@ -113,6 +134,12 @@ function scan(node, layout) {
     if (cs.display === 'none') continue;                                          // not marked: it may be shown later
     seenSet.add(n);
     if (hiddenNow(n, cs, layout) || clutter(n, cs, layout, tag)) { mark(n, 'data-wbf-hide'); continue; }
+    // Players, frames and self-contained widgets can't be restyled from outside: box them, don't enter.
+    if (tag === 'VIDEO' || tag === 'IFRAME' || tag === 'OBJECT' || tag === 'EMBED' || tag === 'CANVAS' || (tag.indexOf('-') > 0 && widget(n, layout))) {
+      mark(n, 'data-wbf-embed');
+      continue;
+    }
+    if (layout) headingByLook(n, cs, tag);
     var d = cs.display;
     if (d === 'flex' || d === 'grid' || d === 'inline-flex' || d === 'inline-grid') mark(n, 'data-wbf-flat');
     if (tag === 'IMG') frame(n);
@@ -157,7 +184,7 @@ function gatherNav() {
 }
 function gatherHeads() {
   var out = [], seenText = {};
-  var hs = doc.querySelectorAll('h1, h2, h3');
+  var hs = doc.querySelectorAll('h1, h2, h3, [data-wbf-h]');
   for (var i = 0; i < hs.length && out.length < 10; i++) {
     var h = hs[i];
     if (h.closest('.wbf-keep') || h.closest('[data-wbf-hide]') || h.closest('nav') || h.closest('footer')) continue;

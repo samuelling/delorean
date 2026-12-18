@@ -22,6 +22,6 @@ with sync_playwright() as p:
         print(e, json.dumps(info))
         pg.screenshot(path=f'{OUT}/{tag}-{e}.png', full_page=True)
     pg.evaluate("window.__waybackFilter.off(); window.__waybackFilter = null"); pg.wait_for_timeout(200)
-    left = pg.evaluate("document.querySelectorAll('[class*=wbf-],[data-wbf-hide],[data-wbf-flat],[data-wbf-pic],[data-wbf-nav],[data-wbf-show],style[data-wbf]').length + document.documentElement.getAttributeNames().filter(a => a.startsWith('data-wbf')).length")
+    left = pg.evaluate("document.querySelectorAll('[class*=wbf-],[data-wbf-hide],[data-wbf-flat],[data-wbf-pic],[data-wbf-nav],[data-wbf-show],[data-wbf-h],[data-wbf-embed],style[data-wbf]').length + document.documentElement.getAttributeNames().filter(a => a.startsWith('data-wbf')).length")
     print('restored: leftover', left, 'text same', pg.evaluate("document.body.innerText.length") == before, 'errors', errs)
     b.close()

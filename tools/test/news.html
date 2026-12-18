@@ -110,6 +110,12 @@
       </div>
     </section>
 
+    <section class="story">
+      <a href="/a/12"><p style="font:700 28px/1.1 Georgia,serif;margin:0 0 6px">A Headline Set in a Paragraph Tag, as Many Sites Do</p></a>
+      <p>The summary underneath is ordinary body text.</p>
+      <fixture-player style="display:block;height:420px;background:#111"></fixture-player>
+    </section>
+
     <section class="story reveal">
       <span class="kicker">The Long Read</span>
       <h2><a href="/a/11">Forty Years of Front Pages, and What They Left Out</a></h2>
@@ -129,5 +135,6 @@
   </div>
   <p style="text-align:center;color:#777">&copy; 2026 The Daily Fixture Company</p>
 </footer>
+<script>customElements.define('fixture-player', class extends HTMLElement { constructor() { super(); this.attachShadow({mode:'open'}).innerHTML = '<div style="color:#fff;padding:20px">SECRET PLAYER UI</div>'; } });</script>
 </body>
 </html>

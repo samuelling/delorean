@@ -104,8 +104,29 @@ function clutter(n, cs, layout, tag) {
     var nm = (typeof n.className === 'string' ? n.className : '') + ' ' + (n.id || '');
     if (nm.length > 1 && AD_NAME.test(nm) && !n.querySelector('img,video,a[href]')) return true;
   }
-  if ((tag === 'BUTTON' || n.getAttribute('role') === 'button') && !text && !n.querySelector('img')) return true;
+  var role = n.getAttribute('role');
+  if ((tag === 'BUTTON' || role === 'button') && !text && !n.querySelector('img')) return true;
+  if (text.length < 3 && (role === 'tablist' || role === 'tab' || role === 'progressbar' || role === 'slider' || role === 'scrollbar')) return true;   // carousel dots and the like
   return false;
+}
+function widget(n, layout) {
+  var r = layout ? n.getBoundingClientRect() : null;
+  if (r && r.height > root.scrollHeight * 0.5) return false;                      // that's the whole app, not a widget
+  if (n.shadowRoot) return true;
+  return !!r && r.height > 300 && (n.textContent || '').trim().length < 80;
+}
+// Many sites set their headlines in <p> or <span>. Without the page's type sizes those would sink
+// into the body text, so note what looked like a heading: data-wbf-h="1|2|3" is styled as h1-h3.
+function headingByLook(n, cs, tag) {
+  var fs = parseFloat(cs.fontSize);
+  if (!(fs >= 17.5) || /^H[1-6]$/.test(tag)) return;
+  var wt = parseInt(cs.fontWeight, 10) || 400;
+  var lvl = fs >= 30 ? 1 : fs >= 22 ? 2 : wt >= 600 ? 3 : 0;
+  if (!lvl) return;
+  var own = 0;
+  for (var c = n.firstChild; c; c = c.nextSibling) if (c.nodeType === 3) own += c.nodeValue.trim().length;
+  if (own < 12 || own > 200 || n.closest('h1,h2,h3,h4,h5,h6,[data-wbf-h],button,label')) return;
+  mark(n, 'data-wbf-h', String(lvl));
 }
 function scan(node, layout) {
   var kids = node.children || [];
@@ -121,6 +142,12 @@ function scan(node, layout) {
     if (cs.display === 'none') continue;                                          // not marked: it may be shown later
     seenSet.add(n);
     if (hiddenNow(n, cs, layout) || clutter(n, cs, layout, tag)) { mark(n, 'data-wbf-hide'); continue; }
+    // Players, frames and self-contained widgets can't be restyled from outside: box them, don't enter.
+    if (tag === 'VIDEO' || tag === 'IFRAME' || tag === 'OBJECT' || tag === 'EMBED' || tag === 'CANVAS' || (tag.indexOf('-') > 0 && widget(n, layout))) {
+      mark(n, 'data-wbf-embed');
+      continue;
+    }
+    if (layout) headingByLook(n, cs, tag);
     var d = cs.display;
     if (d === 'flex' || d === 'grid' || d === 'inline-flex' || d === 'inline-grid') mark(n, 'data-wbf-flat');
     if (tag === 'IMG') frame(n);
@@ -165,7 +192,7 @@ function gatherNav() {
 }
 function gatherHeads() {
   var out = [], seenText = {};
-  var hs = doc.querySelectorAll('h1, h2, h3');
+  var hs = doc.querySelectorAll('h1, h2, h3, [data-wbf-h]');
   for (var i = 0; i < hs.length && out.length < 10; i++) {
     var h = hs[i];
     if (h.closest('.wbf-keep') || h.closest('[data-wbf-hide]') || h.closest('nav') || h.closest('footer')) continue;
@@ -456,6 +483,8 @@ cleanups.push(function () { stopMusic(); if (snd.ctx) { try { snd.ctx.close(); }
 var calm = false;
 try { calm = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 
+// Lets every h1-h3 rule also style the elements that only looked like headings (data-wbf-h).
+function H(css) { return css.replace(/(^|[\s,{}>+~(])h([1-3])(?=[\s,{:.>+~)\[]|$)/g, '$1:is(h$2,[data-wbf-h="$2"])'); }
 // Adds !important to every declaration in a CSS string (keyframes are kept out of these strings).
 function I(css) { return css.replace(/([^;{}]+:[^;{}]+)(;|(?=}))/g, '$1 !important$2'); }
 
@@ -498,11 +527,12 @@ var BASE =
   ':where(body) :is(td,th){white-space:normal;overflow-wrap:anywhere;padding:3px 5px;vertical-align:top}' +
   ':where(body) :is(button,input,select,textarea){position:static;transform:none;max-width:100%;box-shadow:none;border-radius:0;text-shadow:none;background-image:none;font-size:13px;height:auto;min-height:0;width:auto;margin:2px;letter-spacing:0;text-transform:none}' +
   ':where(body) a{cursor:pointer}' +
-  '[data-wbf-flat]{display:block}';
+  '[data-wbf-flat],[data-wbf-h]{display:block}' +
+  '[data-wbf-embed]{display:block;max-width:min(100%,480px);max-height:300px;overflow:hidden;margin:8px auto;position:static}';
 
 var TOPCSS =
   '[data-wbf-hide]{display:none}' +
-  'html[data-wbf-navhide] [data-wbf-nav],html[data-wbf-headhide] [data-wbf-head]{display:none}' +
+  'html[data-wbf-navhide] [data-wbf-nav],html[data-wbf-headhide] [data-wbf-head],html[data-wbf-noembed] [data-wbf-embed]{display:none}' +
   '.wbf-keep,.wbf-keep *{box-sizing:border-box}' +
   '.wbf-side{position:absolute;left:8px;width:var(--wbf-side,150px);margin:0}' +
   'html.wbf-has-side body{padding-left:calc(var(--wbf-side,150px) + 20px)}' +
@@ -556,7 +586,7 @@ function clearEra() {
   TOP = SIDE = FOOT = null;
   Array.prototype.forEach.call(doc.querySelectorAll('.wbf-splash,.wbf-sparkle'), function (n) { n.parentNode.removeChild(n); });
   root.classList.remove('wbf-has-side');
-  ['data-wbf-era', 'data-wbf-navhide', 'data-wbf-headhide', 'data-wbf-dial', 'data-wbf-dither'].forEach(function (a) { root.removeAttribute(a); });
+  ['data-wbf-era', 'data-wbf-navhide', 'data-wbf-headhide', 'data-wbf-noembed', 'data-wbf-dial', 'data-wbf-dither'].forEach(function (a) { root.removeAttribute(a); });
   root.style.removeProperty('--wbf-side');
   doc.body.style.removeProperty('min-height');
   doc.title = origTitle;
@@ -574,8 +604,8 @@ function setEra(id, first) {
   }
   var theme = E.theme ? E.theme() : null;
   style.textContent = KEYFRAMES + '@layer wbftop,wbfera,wbfbase;' +
-    '@layer wbfbase{' + I(BASE) + '}' +
-    '@layer wbfera{' + I(E.css(theme)) + '}' +
+    '@layer wbfbase{' + I(H(BASE)) + '}' +
+    '@layer wbfera{' + I(H(E.css(theme))) + '}' +
     '@layer wbftop{' + I(TOPCSS) + '}';
 
   TOP = el('div', 'wbf-keep wbf-top');
@@ -586,6 +616,7 @@ function setEra(id, first) {
   if (calm) root.classList.add('wbf-calm');
   if (E.navhide && PAGE.nav.length) root.setAttribute('data-wbf-navhide', '1');
   if (E.headhide) root.setAttribute('data-wbf-headhide', '1');
+  if (E.noembed) root.setAttribute('data-wbf-noembed', '1');
   if (E.dialup && O.dialup !== false && !calm) root.setAttribute('data-wbf-dial', '1');
   if (E.dither) root.setAttribute('data-wbf-dither', E.dither);
   if (E.side) root.style.setProperty('--wbf-side', E.side + 'px');
@@ -809,7 +840,7 @@ function splashScreen(cssText, html) {
 
 // 1985: you are not on the web. You dialed a phone number and a stranger's computer answered.
 era({
-  id: 'bbs', headhide: true, year: 1985, label: '1985', name: 'Dial-up BBS', tune: null, navhide: true, dither: 'ansi',
+  id: 'bbs', noembed: true, headhide: true, year: 1985, label: '1985', name: 'Dial-up BBS', tune: null, navhide: true, dither: 'ansi',
   title: function (t) { return PAGE.site + ' BBS \u00b7 Node 1'; },
   css: function () {
     return 'html,body{background:#000;color:#aaa}' +
@@ -888,7 +919,7 @@ era({
 
 // 1993: the web is a few thousand pages of grey with blue links, written by physicists.
 era({
-  id: 'mosaic', headhide: true, year: 1993, label: '1993', name: 'The first web pages', tune: null, navhide: true, dither: 'websafe', dialup: true,
+  id: 'mosaic', noembed: true, headhide: true, year: 1993, label: '1993', name: 'The first web pages', tune: null, navhide: true, dither: 'websafe', dialup: true,
   title: function (t) { return PAGE.site + ' Home Page'; },
   css: function () {
     return 'html,body{background:#c0c0c0;color:#000}' +
@@ -918,7 +949,7 @@ era({
 
 // 1996: companies arrive. Pages are narrow, built from tables, and half of each one is a picture.
 era({
-  id: 'netscape', headhide: true, year: 1996, label: '1996', name: 'Early commercial web', tune: 'midnight', navhide: true, side: 124, dither: 'websafe', dialup: true,
+  id: 'netscape', noembed: true, headhide: true, year: 1996, label: '1996', name: 'Early commercial web', tune: 'midnight', navhide: true, side: 124, dither: 'websafe', dialup: true,
   title: function (t) { return PAGE.site + ' on the Web'; },
   css: function () {
     return 'html{background:#fff}body{background:#fff;color:#000;font-family:"Times New Roman",Times,serif;font-size:15px;line-height:1.25;max-width:612px;padding:8px 6px 40px;margin:0}' +
@@ -976,7 +1007,7 @@ var GEO = [
 ];
 var geoTheme = null;
 era({
-  id: 'geocities', year: 1999, label: '1999', name: 'GeoCities home page', tune: 'homepage', navhide: true, side: 150, dither: 'websafe', dialup: true, sparkles: true,
+  id: 'geocities', noembed: true, year: 1999, label: '1999', name: 'GeoCities home page', tune: 'homepage', navhide: true, side: 150, dither: 'websafe', dialup: true, sparkles: true,
   title: function (t) { return '~*~ ' + t + ' ~*~ (Under Construction)'; },
   theme: function () {
     if (!geoTheme) { GEO.forEach(function (g) { if (g.name === O.theme) geoTheme = g; }); if (!geoTheme) geoTheme = pick(GEO); }
@@ -1057,7 +1088,7 @@ era({
 
 // 2002: the portal. Three columns, eleven-pixel type, and a banner ad that wants a word with you.
 era({
-  id: 'portal', headhide: true, year: 2002, label: '2002', name: 'Dot-com portal', tune: 'midnight', navhide: true, side: 150, dialup: true,
+  id: 'portal', noembed: true, headhide: true, year: 2002, label: '2002', name: 'Dot-com portal', tune: 'midnight', navhide: true, side: 150, dialup: true,
   title: function (t) { return PAGE.site + ' - Home'; },
   css: function () {
     return 'html{background:#fff}body{background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.3;max-width:770px;padding:6px 6px 40px}' +
@@ -1299,7 +1330,7 @@ function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 // 2030: you no longer read the page. You ask it, and it composes an answer with the page below
 // as a footnote.
 era({
-  id: 'answer', year: 2030, label: '2030', name: 'The answer page', tune: 'ambient', future: true,
+  id: 'answer', noembed: true, year: 2030, label: '2030', name: 'The answer page', tune: 'ambient', future: true,
   title: function (t) { return 'Ask ' + PAGE.site; },
   css: function () {
     return 'html{background:#f3efff radial-gradient(1200px 700px at 15% -10%,#ffd9c7 0%,transparent 60%),radial-gradient(1000px 700px at 95% 0%,#c9e4ff 0%,transparent 55%),radial-gradient(900px 800px at 50% 110%,#e3d4ff 0%,transparent 60%);background-attachment:fixed;background-color:#f3efff}' +
@@ -1358,7 +1389,7 @@ era({
 
 // 2040: pages are written for software. Your agent read this one; you get the receipt.
 era({
-  id: 'agent', year: 2040, label: '2040', name: 'The agent web', tune: 'ambient', future: true,
+  id: 'agent', noembed: true, year: 2040, label: '2040', name: 'The agent web', tune: 'ambient', future: true,
   title: function (t) { return PAGE.host + ' \u00b7 read by your agent'; },
   css: function () {
     return 'html{background:#f7f6f1}body{background:#f7f6f1;color:#3b3a36;font-family:"IBM Plex Mono","JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.55;max-width:720px;padding:56px 20px 130px}' +

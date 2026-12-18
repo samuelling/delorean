@@ -8,6 +8,8 @@
 var calm = false;
 try { calm = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 
+// Lets every h1-h3 rule also style the elements that only looked like headings (data-wbf-h).
+function H(css) { return css.replace(/(^|[\s,{}>+~(])h([1-3])(?=[\s,{:.>+~)\[]|$)/g, '$1:is(h$2,[data-wbf-h="$2"])'); }
 // Adds !important to every declaration in a CSS string (keyframes are kept out of these strings).
 function I(css) { return css.replace(/([^;{}]+:[^;{}]+)(;|(?=}))/g, '$1 !important$2'); }
 
@@ -50,11 +52,12 @@ var BASE =
   ':where(body) :is(td,th){white-space:normal;overflow-wrap:anywhere;padding:3px 5px;vertical-align:top}' +
   ':where(body) :is(button,input,select,textarea){position:static;transform:none;max-width:100%;box-shadow:none;border-radius:0;text-shadow:none;background-image:none;font-size:13px;height:auto;min-height:0;width:auto;margin:2px;letter-spacing:0;text-transform:none}' +
   ':where(body) a{cursor:pointer}' +
-  '[data-wbf-flat]{display:block}';
+  '[data-wbf-flat],[data-wbf-h]{display:block}' +
+  '[data-wbf-embed]{display:block;max-width:min(100%,480px);max-height:300px;overflow:hidden;margin:8px auto;position:static}';
 
 var TOPCSS =
   '[data-wbf-hide]{display:none}' +
-  'html[data-wbf-navhide] [data-wbf-nav],html[data-wbf-headhide] [data-wbf-head]{display:none}' +
+  'html[data-wbf-navhide] [data-wbf-nav],html[data-wbf-headhide] [data-wbf-head],html[data-wbf-noembed] [data-wbf-embed]{display:none}' +
   '.wbf-keep,.wbf-keep *{box-sizing:border-box}' +
   '.wbf-side{position:absolute;left:8px;width:var(--wbf-side,150px);margin:0}' +
   'html.wbf-has-side body{padding-left:calc(var(--wbf-side,150px) + 20px)}' +
@@ -108,7 +111,7 @@ function clearEra() {
   TOP = SIDE = FOOT = null;
   Array.prototype.forEach.call(doc.querySelectorAll('.wbf-splash,.wbf-sparkle'), function (n) { n.parentNode.removeChild(n); });
   root.classList.remove('wbf-has-side');
-  ['data-wbf-era', 'data-wbf-navhide', 'data-wbf-headhide', 'data-wbf-dial', 'data-wbf-dither'].forEach(function (a) { root.removeAttribute(a); });
+  ['data-wbf-era', 'data-wbf-navhide', 'data-wbf-headhide', 'data-wbf-noembed', 'data-wbf-dial', 'data-wbf-dither'].forEach(function (a) { root.removeAttribute(a); });
   root.style.removeProperty('--wbf-side');
   doc.body.style.removeProperty('min-height');
   doc.title = origTitle;
@@ -126,8 +129,8 @@ function setEra(id, first) {
   }
   var theme = E.theme ? E.theme() : null;
   style.textContent = KEYFRAMES + '@layer wbftop,wbfera,wbfbase;' +
-    '@layer wbfbase{' + I(BASE) + '}' +
-    '@layer wbfera{' + I(E.css(theme)) + '}' +
+    '@layer wbfbase{' + I(H(BASE)) + '}' +
+    '@layer wbfera{' + I(H(E.css(theme))) + '}' +
     '@layer wbftop{' + I(TOPCSS) + '}';
 
   TOP = el('div', 'wbf-keep wbf-top');
@@ -138,6 +141,7 @@ function setEra(id, first) {
   if (calm) root.classList.add('wbf-calm');
   if (E.navhide && PAGE.nav.length) root.setAttribute('data-wbf-navhide', '1');
   if (E.headhide) root.setAttribute('data-wbf-headhide', '1');
+  if (E.noembed) root.setAttribute('data-wbf-noembed', '1');
   if (E.dialup && O.dialup !== false && !calm) root.setAttribute('data-wbf-dial', '1');
   if (E.dither) root.setAttribute('data-wbf-dither', E.dither);
   if (E.side) root.style.setProperty('--wbf-side', E.side + 'px');

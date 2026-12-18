@@ -8,7 +8,7 @@ function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 // 2030: you no longer read the page. You ask it, and it composes an answer with the page below
 // as a footnote.
 era({
-  id: 'answer', year: 2030, label: '2030', name: 'The answer page', tune: 'ambient', future: true,
+  id: 'answer', noembed: true, year: 2030, label: '2030', name: 'The answer page', tune: 'ambient', future: true,
   title: function (t) { return 'Ask ' + PAGE.site; },
   css: function () {
     return 'html{background:#f3efff radial-gradient(1200px 700px at 15% -10%,#ffd9c7 0%,transparent 60%),radial-gradient(1000px 700px at 95% 0%,#c9e4ff 0%,transparent 55%),radial-gradient(900px 800px at 50% 110%,#e3d4ff 0%,transparent 60%);background-attachment:fixed;background-color:#f3efff}' +
@@ -67,7 +67,7 @@ era({
 
 // 2040: pages are written for software. Your agent read this one; you get the receipt.
 era({
-  id: 'agent', year: 2040, label: '2040', name: 'The agent web', tune: 'ambient', future: true,
+  id: 'agent', noembed: true, year: 2040, label: '2040', name: 'The agent web', tune: 'ambient', future: true,
   title: function (t) { return PAGE.host + ' \u00b7 read by your agent'; },
   css: function () {
     return 'html{background:#f7f6f1}body{background:#f7f6f1;color:#3b3a36;font-family:"IBM Plex Mono","JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.55;max-width:720px;padding:56px 20px 130px}' +

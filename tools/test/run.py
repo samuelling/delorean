@@ -18,7 +18,7 @@ STATE = """() => ({on: !!document.querySelector('style[data-wbf]') && document.q
   bg: getComputedStyle(document.body).backgroundColor, font: getComputedStyle(document.body).fontFamily,
   bar: !!document.querySelector('.wbf-bar-host'), pending: !!document.getElementById('wbf-pending'),
   secret: /SECRET/.test(document.body.innerText)})"""
-LEFT = "document.querySelectorAll('[class*=wbf-],[data-wbf-hide],[data-wbf-flat],[data-wbf-pic],[data-wbf-nav],[data-wbf-head],[data-wbf-show],style[data-wbf]').length + document.documentElement.getAttributeNames().filter(a => a.startsWith('data-wbf')).length"
+LEFT = "document.querySelectorAll('[class*=wbf-],[data-wbf-hide],[data-wbf-flat],[data-wbf-pic],[data-wbf-nav],[data-wbf-head],[data-wbf-show],[data-wbf-h],[data-wbf-embed],style[data-wbf]').length + document.documentElement.getAttributeNames().filter(a => a.startsWith('data-wbf')).length"
 try:
     with sync_playwright() as p:
         ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(), channel='chromium', headless=True,
