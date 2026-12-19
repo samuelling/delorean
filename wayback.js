@@ -1001,19 +1001,22 @@ function makeBar() {
     'button:hover,a:hover{background:#2d2e37}' +
     'button:focus-visible,a:focus-visible{outline:2px solid #7fffd4;outline-offset:1px}' +
     'button[aria-pressed=true]{background:#1f5b4c}' +
-    '.when{display:flex;flex-direction:column;align-items:center;min-width:150px;padding:0 4px}' +
+    '.when{display:flex;flex-direction:column;align-items:center;width:150px;padding:0 4px;overflow:hidden}' +
     '.year{font:700 15px/1.1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#7fffd4;font-variant-numeric:tabular-nums}' +
-    '.name{font-size:11px;color:#c9cad3}' +
+    '.name{font-size:11px;color:#c9cad3;max-width:100%;overflow:hidden;text-overflow:ellipsis}' +
     '.ticks{display:flex;gap:4px;align-items:center;padding:0 6px}' +
     '.ticks button{min-width:0;min-height:0;width:9px;height:9px;padding:0;border-radius:50%;background:#555661}' +
     '.ticks button.on{background:#7fffd4}' +
     '.ticks button.future{border-radius:2px}' +
     '.sep{width:1px;height:20px;background:#4a4b55;margin:0 2px}' +
-    '.style{border:1px solid #4a4b55;font-size:12px;padding:5px 10px;max-width:190px;overflow:hidden;text-overflow:ellipsis}.style b{color:#7fffd4;font-weight:600}' +
-    '.real{color:#9ccfff}' +
-    '@media (max-width:900px){.ticks{display:none}}' +
+    '.style{border:1px solid #4a4b55;font-size:12px;padding:5px 10px;width:200px;justify-content:flex-start;overflow:hidden}.style b{color:#7fffd4;font-weight:600;flex:none}.sn{overflow:hidden;text-overflow:ellipsis}' +
+    // every part keeps its slot, shown or not, so the dial is the same size in every era
+    '.gone{visibility:hidden;pointer-events:none}' +
+    '.real{color:#9ccfff;width:118px}' +
+    // sizes follow the screen the dial is on (see place), not the page's layout width
+    '.bar.mid .ticks{display:none}' +
     // phones: the essentials only, with the style button as just its arrow
-    '@media (max-width:760px){.name,.real,.never,.sep,.sn{display:none}.when{min-width:52px}.style{padding:5px 9px}.bar{gap:2px}button,a{min-width:36px;min-height:36px}}' +
+    '.bar.small .name,.bar.small .real,.bar.small .never,.bar.small .sep,.bar.small .sn{display:none}.bar.small .when{width:56px}.bar.small .style{width:40px;padding:5px 0;justify-content:center}.bar.small{gap:2px}.bar.small button,.bar.small a{min-width:36px;min-height:36px}' +
     '</style>' +
     '<div class="bar" role="toolbar" aria-label="Delorean era dial">' +
       '<button class="prev" title="Earlier era  [" aria-label="Earlier era">\u25C0</button>' +
@@ -1069,7 +1072,7 @@ function makeBar() {
     $('.prev').style.opacity = i <= 0 ? '.35' : '1'; $('.next').style.opacity = i >= ERAS.length - 1 ? '.35' : '1';
     Array.prototype.forEach.call(ticks.children, function (b, k) { b.className = (ERAS[k].future ? 'future ' : '') + (k === i ? 'on' : ''); });
     var sb = $('.style'), many = E.styles.length > 1 && curStyle;
-    sb.style.display = many ? '' : 'none';
+    sb.classList.toggle('gone', !many);
     if (many) {
       var at = E.styles.indexOf(curStyle) + 1;
       sb.innerHTML = '<b>\u21BB</b><span class="sn"> ' + esc(curStyle.name) + '</span>';
@@ -1082,18 +1085,50 @@ function makeBar() {
     var real = $('.real');
     var here = w.location.origin + w.location.pathname;      // no query string or fragment: those can hold private tokens
     if (E.year >= 1996 && !E.future && E.id !== 'now' && /^https?:/.test(w.location.protocol)) {
-      real.style.display = '';
+      real.classList.remove('gone');
       real.textContent = 'Real ' + E.year + ' \u2197';
       real.href = 'https://web.archive.org/web/' + E.year + '0615000000/' + here;
     } else if (E.year >= 1985 && !E.future && E.id !== 'now' && /^https?:/.test(w.location.protocol)) {
-      real.style.display = '';
-      real.textContent = 'Earliest capture \u2197';
+      real.classList.remove('gone');
+      real.textContent = 'Earliest \u2197';
       real.href = 'https://web.archive.org/web/19960101000000/' + here;
     } else {
-      real.style.display = 'none';
+      real.classList.add('gone'); real.removeAttribute('href');
     }
   }
+  // Keep the dial the same size on the screen. On a phone a page wider than the screen is shown zoomed
+  // out, and a pinch zooms in, and either would shrink or swell a fixed bar; so it is drawn at the
+  // inverse of the zoom, at the bottom of what is actually visible.
+  var barEl = $('.bar');
+  function place() {
+    var v = w.visualViewport, sw = v ? v.width * v.scale : w.innerWidth;
+    barEl.classList.toggle('mid', sw < 900);
+    barEl.classList.toggle('small', sw < 760);
+    if (!v || Math.abs(v.scale - 1) < 0.01) {
+      ['left', 'top', 'transform-origin'].forEach(function (k) { hostEl.style.removeProperty(k); });
+      hostEl.style.setProperty('left', '50%', 'important');
+      hostEl.style.setProperty('bottom', 'calc(14px + env(safe-area-inset-bottom, 0px))', 'important');
+      hostEl.style.setProperty('transform', 'translateX(-50%)', 'important');
+      hostEl.style.setProperty('max-width', 'calc(100vw - 16px)', 'important');
+      return;
+    }
+    var k = 1 / v.scale;
+    hostEl.style.setProperty('left', (v.offsetLeft + v.width / 2) + 'px', 'important');
+    hostEl.style.setProperty('top', (v.offsetTop + v.height) + 'px', 'important');
+    hostEl.style.setProperty('bottom', 'auto', 'important');
+    hostEl.style.setProperty('transform-origin', '0 0', 'important');
+    hostEl.style.setProperty('transform', 'scale(' + k + ') translate(-50%, calc(-100% - 14px - env(safe-area-inset-bottom, 0px)))', 'important');
+    hostEl.style.setProperty('max-width', (sw - 16) + 'px', 'important');
+  }
+  if (w.visualViewport) {
+    w.visualViewport.addEventListener('resize', place);
+    w.visualViewport.addEventListener('scroll', place);
+    cleanups.push(function () { w.visualViewport.removeEventListener('resize', place); w.visualViewport.removeEventListener('scroll', place); });
+  }
+  w.addEventListener('resize', place);
+  cleanups.push(function () { w.removeEventListener('resize', place); });
   root.appendChild(hostEl);
+  place();
   cleanups.push(function () { if (hostEl.parentNode) hostEl.parentNode.removeChild(hostEl); });
   return { update: update, el: hostEl };
 }
